@@ -845,6 +845,89 @@
           '<text x="' + (W - P) + '" y="' + (ty - 4) + '" font-size="9.5" fill="var(--warn)" text-anchor="end">هدف: ' + faNum(opts.target) + " " + opts.unit + "</text>" + bars + "</svg></div>";
       }
       function avg(arr) { const v = arr.filter((x) => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; }
+      /* ================= Dashboard: completion status + daily analysis ================= */
+      function dayCompletion(iso) {
+        const l = DB.logs[iso];
+        if (!l) return null;
+        const cap = (v, t) => Math.max(0, Math.min(1, (Number(v) || 0) / t));
+        const filled = (v) => (v != null && String(v).trim() !== "" ? 1 : 0);
+        const pct = (a) => Math.round(100 * a.reduce((x, y) => x + y, 0) / a.length);
+        const nut = [cap(l.water, 8), filled(l.meals), cap(l.protein, 3)];
+        const suppTotal = (DB.supplements || []).length;
+        if (suppTotal) nut.push((l.supplements || []).length / suppTotal);
+        const phy = [cap(l.sleep, 7), cap(l.activity, 30), cap(l.kicks, 10), filled(l.weight), (filled(l.bpSys) && filled(l.bpDia)) ? 1 : 0];
+        const men = [(l.mood ? 1 : 0), (l.stress ? 1 : 0), (l.energy ? 1 : 0), filled(l.mindNote)];
+        const spi = [filled(l.gratitude), cap(l.calm, 10), filled(l.spiritNote)];
+        const med = (l.hadVisit || filled(l.meds) || filled(l.medNote)) ? 100 : 0;
+        const d = { "غذایی": pct(nut), "جسمی": pct(phy), "ذهنی": pct(men), "روحی": pct(spi), "پزشکی": med };
+        const overall = Math.round((d["غذایی"] + d["جسمی"] + d["ذهنی"] + d["روحی"]) / 4);
+        return { domains: d, overall };
+      }
+      function completionSeries(days, endIso) {
+        const out = [];
+        for (let i = days - 1; i >= 0; i--) {
+          const iso = addDaysIso(endIso, -i);
+          const c = dayCompletion(iso);
+          out.push({ iso, v: c ? c.overall : null });
+        }
+        return out;
+      }
+      function logStreak(today) {
+        let s = 0, iso = today;
+        if (!DB.logs[iso]) iso = addDaysIso(iso, -1);
+        while (DB.logs[iso]) { s++; iso = addDaysIso(iso, -1); }
+        return s;
+      }
+      function dashboardHTML() {
+        const today = todayIso();
+        const info = pregInfo(today);
+        const cT = dayCompletion(today);
+        const cY = dayCompletion(addDaysIso(today, -1));
+        const avg7 = avg(completionSeries(7, today).map((x) => x.v));
+        const streak = logStreak(today);
+        const domNames = ["غذایی", "جسمی", "ذهنی", "روحی", "پزشکی"];
+        const domColors = { "غذایی": "#E8871E", "جسمی": "#2E7D4F", "ذهنی": "#5B7DA8", "روحی": "#8E6BA8", "پزشکی": "#B3261E" };
+        const domAvg = {};
+        domNames.forEach((n) => {
+          const vals = [];
+          for (let i = 0; i < 7; i++) { const c = dayCompletion(addDaysIso(today, -i)); if (c) vals.push(c.domains[n]); }
+          domAvg[n] = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : null;
+        });
+        let strongest = null, weakest = null;
+        ["غذایی", "جسمی", "ذهنی", "روحی"].forEach((n) => {
+          if (domAvg[n] == null) return;
+          if (strongest == null || domAvg[n] > domAvg[strongest]) strongest = n;
+          if (weakest == null || domAvg[n] < domAvg[weakest]) weakest = n;
+        });
+        const domTip = { "غذایی": "امروز روی آب کافی و یک وعدهٔ پروتئینی تمرکز کن؛ کوچک ولی پیوسته.", "جسمی": "یک پیاده‌روی کوتاه یا چند حرکت کششی ملایم، شروع خوبی برای امروز است.", "ذهنی": "حال و انرژیت را ثبت کن و یک خط هم بنویس؛ دیدنش نصف آرامش است.", "روحی": "یک دقیقه شکرگزاری یا تنفس عمیق، کم‌هزینه‌ترین شارژ امروز است." };
+        let h = '<div class="card" style="border:1.5px solid var(--accent)"><div class="small" style="color:var(--accent-deep);font-weight:900">داشبورد وضعیت و تکمیل</div>' +
+          '<div class="head-row" style="margin-top:6px"><div><div style="font-size:2rem;font-weight:900;line-height:1.25">' + (cT ? faNum(cT.overall) + "٪" : "—") + '</div>' +
+          '<div class="small muted">تکمیل امروز' + (cY ? " · دیروز " + faNum(cY.overall) + "٪" : "") + (avg7 != null ? " · میانگین ۷ روز " + faNum(Math.round(avg7)) + "٪" : "") + '</div></div>' +
+          '<div class="stat" style="min-width:92px"><b>' + faNum(streak) + ' روز</b><span>ثبت پیاپی</span></div></div>';
+        if (cT) {
+          domNames.forEach((n) => {
+            h += '<div style="margin-top:10px"><div class="head-row"><span class="small"><span class="swatch" style="background:' + domColors[n] + '"></span>' + n + '</span><b class="small">' + faNum(cT.domains[n]) + '٪</b></div>' +
+              '<div class="progress"><div style="width:' + cT.domains[n] + '%;background:' + domColors[n] + '"></div></div></div>';
+          });
+          h += '<p class="small muted" style="margin:10px 0 0">درصد کلی از چهار حوزهٔ روزانه حساب می‌شود؛ «پزشکی» فقط روزهایی پر می‌شود که ویزیت یا یادداشت پزشکی داری.</p>';
+        } else {
+          h += '<p class="muted" style="margin:8px 0 0">امروز هنوز ثبتی نداری؛ درصد هر پنج حوزه بعد از اولین ثبت امروز، همین‌جا زنده می‌شود.</p>';
+        }
+        h += '</div>';
+        h += '<div class="card"><h2>روند تکمیل — ۱۴ روز اخیر (٪)</h2>' + barChart(completionSeries(14, today), { color: "#FF6F23", max: 100, target: 100, unit: "٪" }) + '</div>';
+        const lines = [];
+        if (info) lines.push("امروز هفتهٔ " + faNum(info.week) + "، روز " + faNum(info.dayOfWeek) + " بارداری است و " + faNum(info.daysLeft) + " روز تا موعد زایمان مانده.");
+        if (cT) lines.push("تکمیل امروز تا این لحظه " + faNum(cT.overall) + "٪ است" + (cY ? "؛ دیروز با " + faNum(cY.overall) + "٪ بسته شد." : "."));
+        else lines.push("برای امروز هنوز ثبتی انجام نشده است؛ هر وقت آماده بودی از بخش «ثبت امروز» شروع کن.");
+        if (avg7 != null) lines.push("میانگین تکمیل ۷ روز اخیر " + faNum(Math.round(avg7)) + "٪ است.");
+        if (streak > 1) lines.push(faNum(streak) + " روز پیاپی است که ثبت می‌کنی؛ همین پیوستگی، تصویر واقعی‌تری از این روزها می‌سازد.");
+        if (strongest) lines.push("قوی‌ترین حوزهٔ هفته: «" + strongest + "» با میانگین " + faNum(domAvg[strongest]) + "٪.");
+        if (weakest && weakest !== strongest) lines.push("کم‌کارترین حوزه: «" + weakest + "» با میانگین " + faNum(domAvg[weakest]) + "٪. پیشنهاد امروز: " + domTip[weakest]);
+        const nextEv = DB.events.filter((e) => e.date >= today).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || "")))[0];
+        if (nextEv) lines.push("پیشِ رو: «" + esc(nextEv.title) + "» در " + fmtJ(nextEv.date, true) + (nextEv.time ? "، ساعت " + faNum(nextEv.time) : "") + ".");
+        h += '<div class="card"><h2>تحلیل امروز</h2>' + lines.map((t) => '<p style="margin:0 0 6px">' + t + '</p>').join("") + '</div>';
+        return h;
+      }
       function renderStats() {
         const el = $("#view-stats");
         const today = todayIso();
@@ -873,7 +956,8 @@
         }
         const moodPts = mood14.map((m, i) => ({ iso: m.iso, v: m.v }));
         el.innerHTML =
-          '<h1 style="font-size:1.35rem;margin-bottom:12px">تحلیل و روندها</h1>' +
+          dashboardHTML() +
+          '<h1 style="font-size:1.35rem;margin:18px 0 12px">تحلیل و روندها</h1>' +
           '<div class="stat-grid" style="margin-bottom:14px">' +
             '<div class="stat"><b>' + faNum(dates.length) + ' روز</b><span>روزهای ثبت‌شده</span></div>' +
             '<div class="stat"><b>' + (avg(last7.map((x) => x.v)) != null ? faDec(avg(last7.map((x) => x.v)), 1) : "—") + '</b><span>میانگین آب روزانه (۷ روز اخیر، لیوان)</span></div>' +
