@@ -501,7 +501,7 @@
       const LS_KEY = "zahra-planner-v1";
       let DB = { profile: null, logs: {}, events: [], supplements: ["اسید فولیک", "آهن", "ویتامین D", "امگا ۳"] };
       try { const raw = localStorage.getItem(LS_KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === "object") DB = Object.assign(DB, p); } } catch (e) {}
-      function save() { DB._ts = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} scheduleCloudPush(); }
+      function save() { DB._ts = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} scheduleCloudPush(); }
       function pregInfo(onIso) {
         if (!DB.profile) return null;
         const due = DB.profile.dueIso, lmp = DB.profile.lmpIso;
@@ -1027,6 +1027,49 @@
       }
 
 
+
+      /* ================= Auto-update + form draft safety ================= */
+      const APP_VERSION = '2026.12.06.4';
+      const DRAFT_KEY = 'zahra-planner-draft-v1';
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (!t || !t.id || t.id === 'cl-token') return;
+        try {
+          const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
+          d[t.id] = (t.type === 'checkbox') ? !!t.checked : t.value;
+          if (t.id.indexOf('f-') === 0 && typeof logDate === 'string') d.__logDate = logDate;
+          localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+        } catch (err) {}
+      }, true);
+      function restoreDraft() {
+        try {
+          const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || '{}');
+          Object.keys(d).forEach((id) => {
+            if (id === '__logDate') return;
+            if (id.indexOf('f-') === 0 && d.__logDate && typeof logDate === 'string' && d.__logDate !== logDate) return;
+            const el = document.getElementById(id);
+            if (!el) return;
+            if (el.type === 'checkbox') el.checked = !!d[id];
+            else if ('value' in el) el.value = d[id];
+          });
+        } catch (e) {}
+      }
+      function currentViewName() { const v = document.querySelector('#shell .view.on'); return v ? v.id.replace('view-', '') : 'home'; }
+      async function checkAppUpdate() {
+        try {
+          const r = await fetch('version.txt?u=' + Date.now(), { cache: 'no-store' });
+          if (!r.ok) return;
+          const v = (await r.text()).trim();
+          if (v && v !== APP_VERSION) {
+            try { sessionStorage.setItem('zp-tab', currentViewName()); } catch (e) {}
+            location.reload();
+          }
+        } catch (e) {}
+      }
+      setTimeout(checkAppUpdate, 3000);
+      setInterval(checkAppUpdate, 600000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+
       /* ================= Flip book + narrator (Guide) ================= */
       let bkIdx = 0, bkAuto = false, bkSpeaking = false;
       function bkPages() {
@@ -1072,6 +1115,7 @@
           '<button type="button" class="btn sm" id="bkSpeak">🔊 خواندن این صفحه</button>' +
           '<button type="button" class="btn ghost sm" id="bkAuto">🔁 خواندن پیوسته: خاموش</button>' +
           '</div>' +
+          '<p class="small muted" style="margin:0 0 10px">صدای سخنگو فایل صوتیِ آماده با صدای واقعی است و آنلاین پخش می‌شود.</p>' +
           '<div class="book-stage"><div class="book-page" id="bkPage"></div></div>' +
           '<div class="bk-nav"><button type="button" class="btn ghost sm" id="bkPrev">‹ صفحهٔ قبل</button>' +
           '<span class="small muted" id="bkCount"></span>' +
@@ -1098,28 +1142,40 @@
         $('#bkPrev').disabled = bkIdx === 0;
         $('#bkNext').disabled = bkIdx === pages.length - 1;
       }
+      let bkAudio = null;
+      function bkFile() {
+        const pi = pregInfo(todayIso());
+        switch (bkIdx) {
+          case 0: return 'audio/cover.mp3';
+          case 1: return pi ? 'audio/week-' + pi.week + '.mp3' : 'audio/week-none.mp3';
+          case 2: return 'audio/food.mp3';
+          case 3: return 'audio/body.mp3';
+          case 4: return 'audio/mind.mp3';
+          case 5: return 'audio/spirit.mp3';
+          case 6: return 'audio/med.mp3';
+          case 7: return 'audio/warn.mp3';
+          default: return 'audio/letter.mp3';
+        }
+      }
+      function bkSetLabel() { const b = $('#bkSpeak'); if (b) b.textContent = bkSpeaking ? '⏸ توقف خواندن' : '🔊 خواندن این صفحه'; }
       function bkStopSpeak() {
-        if ('speechSynthesis' in window) speechSynthesis.cancel();
-        bkSpeaking = false;
-        const b = $('#bkSpeak'); if (b) b.textContent = '🔊 خواندن این صفحه';
+        if (bkAudio) { try { bkAudio.pause(); } catch (e) {} }
+        bkSpeaking = false; bkSetLabel();
       }
       function bkSpeak() {
-        if (!('speechSynthesis' in window)) { toast('مرورگر این گوشی پخش صدا ندارد'); return; }
         if (bkSpeaking) { bkStopSpeak(); return; }
-        const pages = bkPages(), p = pages[bkIdx];
-        speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(p.title + '. ' + p.speak);
-        u.lang = 'fa-IR'; u.rate = 0.95;
-        try { const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().indexOf('fa') === 0); if (v) u.voice = v; } catch (e) {}
-        bkSpeaking = true;
-        const b = $('#bkSpeak'); if (b) b.textContent = '⏸ توقف خواندن';
-        u.onend = () => {
-          bkSpeaking = false;
-          const bb = $('#bkSpeak'); if (bb) bb.textContent = '🔊 خواندن این صفحه';
-          if (bkAuto && bkIdx < bkPages().length - 1) { bkIdx++; bkRender('n'); setTimeout(bkSpeak, 450); }
-        };
-        u.onerror = () => { bkSpeaking = false; const bb = $('#bkSpeak'); if (bb) bb.textContent = '🔊 خواندن این صفحه'; };
-        speechSynthesis.speak(u);
+        if (!bkAudio) {
+          bkAudio = new Audio();
+          bkAudio.addEventListener('ended', () => {
+            bkSpeaking = false; bkSetLabel();
+            if (bkAuto && bkIdx < bkPages().length - 1) { bkIdx++; bkRender('n'); setTimeout(bkSpeak, 400); }
+          });
+          bkAudio.addEventListener('error', () => { bkSpeaking = false; bkSetLabel(); toast('صدا بارگذاری نشد؛ اینترنت را بررسی کن'); }, true);
+        }
+        bkAudio.src = bkFile();
+        bkSpeaking = true; bkSetLabel();
+        const pr = bkAudio.play();
+        if (pr && pr.catch) pr.catch(() => { bkSpeaking = false; bkSetLabel(); toast('پخش صدا ممکن نشد'); });
       }
       function bindBook(el) {
         if (!$('#bkPage')) return;
@@ -1129,7 +1185,6 @@
         $('#bkSpeak').addEventListener('click', bkSpeak);
         $('#bkAuto').addEventListener('click', (e) => { bkAuto = !bkAuto; e.currentTarget.textContent = bkAuto ? '🔁 خواندن پیوسته: روشن' : '🔁 خواندن پیوسته: خاموش'; if (bkAuto && !bkSpeaking) bkSpeak(); });
         $('#bkDots').addEventListener('click', (e) => { const d = e.target.closest('[data-bkdot]'); if (!d) return; bkStopSpeak(); const i = Number(d.getAttribute('data-bkdot')); const dir = i > bkIdx ? 'n' : 'p'; bkIdx = i; bkRender(dir); });
-        if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) { try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) {} }
       }
 
       /* ================= Guide ================= */
@@ -1403,12 +1458,14 @@
         $("#view-" + name).classList.add("on");
         $$(".tabbar button").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
         if (RENDER[name]) RENDER[name]();
+        try { sessionStorage.setItem('zp-tab', name); } catch (e) {}
+        setTimeout(restoreDraft, 40);
         window.scrollTo(0, 0);
       }
       function enterApp() {
         $("#view-setup").classList.remove("on");
         $("#shell").classList.remove("hidden");
-        showView("home");
+        showView((function () { try { return sessionStorage.getItem('zp-tab'); } catch (e) { return null; } })() || "home");
       }
       function renderWidget() {
         const info = pregInfo(todayIso());
