@@ -233,6 +233,31 @@
       html[data-hatch-size="medium"] #widget-view .w-week { font-size: 1.15rem; }
       html[data-hatch-size="watch"] #widget-view, html[data-hatch-size="watch_round"] #widget-view { color: #F2EFE8; }
       @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+      /* ===== Flip book (Guide) ===== */
+      .book-stage { perspective: 1100px; }
+      .book-page { position: relative; background: linear-gradient(160deg, #FFFDF7, #FBF4E4); border: 1px solid #E7DFC9; border-radius: 16px; min-height: 348px; padding: 24px 22px 20px; box-shadow: 4px 4px 0 #EFE7D2, 8px 8px 0 #E4DABF, 0 18px 34px rgba(60,45,20,.13); overflow: hidden; transform-origin: right center; }
+      .book-page::before { content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 26px; background: linear-gradient(to left, rgba(146,110,52,.17), transparent); pointer-events: none; }
+      .book-page::after { content: ""; position: absolute; top: 0; bottom: 0; left: 7px; width: 1px; background: rgba(146,110,52,.12); box-shadow: -4px 0 0 rgba(146,110,52,.07), -8px 0 0 rgba(146,110,52,.05); pointer-events: none; }
+      .bk-icon { font-size: 2.5rem; line-height: 1; margin-bottom: 10px; }
+      .bk-title { font-size: 1.28rem; margin: 0 0 12px; color: #7A2E0E; }
+      .bk-page ul { margin: 0; padding-inline-start: 20px; }
+      .bk-page li { margin-bottom: 9px; line-height: 1.95; }
+      .bk-page p { line-height: 2.05; margin: 0 0 10px; }
+      .bk-cover { text-align: center; padding-top: 26px; }
+      .bk-flip-out-n { animation: bkOutN .27s ease-in forwards; }
+      .bk-flip-in-n { animation: bkInN .36s ease-out; }
+      .bk-flip-out-p { animation: bkOutP .27s ease-in forwards; }
+      .bk-flip-in-p { animation: bkInP .36s ease-out; }
+      @keyframes bkOutN { to { transform: rotateY(-32deg) translateX(-42px); opacity: 0; } }
+      @keyframes bkInN { from { transform: rotateY(22deg) translateX(30px); opacity: 0; } to { transform: rotateY(0) translateX(0); opacity: 1; } }
+      @keyframes bkOutP { to { transform: rotateY(32deg) translateX(42px); opacity: 0; } }
+      @keyframes bkInP { from { transform: rotateY(-22deg) translateX(-30px); opacity: 0; } to { transform: rotateY(0) translateX(0); opacity: 1; } }
+      .bk-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
+      .bk-dots { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+      .bk-dot { width: 8px; height: 8px; border-radius: 50%; background: #D9CFB2; border: none; padding: 0; cursor: pointer; }
+      .bk-dot.on { background: #FF6F23; transform: scale(1.25); }
+      .bk-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     </style>
   </head>
   <body>
@@ -1001,11 +1026,118 @@
           '<p class="small muted" style="margin:0">الگوی همیشگی حرکت کوچولو مهم‌تر از هر عددی است؛ کاهش محسوس حرکت را همان روز به پزشک بگو.</p></div>';
       }
 
+
+      /* ================= Flip book + narrator (Guide) ================= */
+      let bkIdx = 0, bkAuto = false, bkSpeaking = false;
+      function bkPages() {
+        const pi = pregInfo(todayIso());
+        let weekHtml, weekSpeak;
+        if (pi) {
+          const wi = weekInfo(pi.week);
+          weekHtml = '<p>الآن در <b>هفتهٔ ' + faNum(pi.week) + ' از ۴۰</b> هستی؛ سه‌ماههٔ ' + faNum(pi.trimester) + '.</p>' +
+            '<ul><li>کوچولو به اندازهٔ <b>' + esc(wi.size) + '</b> است؛ طولش حدود ' + faNum(wi.len) + ' سانتی‌متر و وزنش حدود ' + faNum(wi.wt) + ' گرم.</li>' +
+            '<li>' + esc(wi.dev) + '</li><li>' + esc(wi.mom) + '</li>' +
+            '<li>تا روز موعود حدود <b>' + faNum(pi.daysLeft) + ' روز</b> مانده است.</li></ul>';
+          weekSpeak = 'این هفتهٔ تو. الآن در هفتهٔ ' + pi.week + ' از چهل هستی. کوچولو به اندازهٔ ' + wi.size + ' است، طولش حدود ' + wi.len + ' سانتی‌متر و وزنش حدود ' + wi.wt + ' گرم. ' + wi.dev + ' ' + wi.mom;
+        } else {
+          weekHtml = '<p>برای دیدن صفحهٔ شخصیِ «این هفتهٔ تو»، اول تاریخ زایمان یا اولین روز آخرین قاعدگی را در بخش «تنظیمات» وارد کن؛ بعد این صفحه هر هفته خودش تازه می‌شود.</p>';
+          weekSpeak = 'این هفتهٔ تو. برای دیدن این صفحه، اول تاریخ زایمان را در تنظیمات وارد کن.';
+        }
+        const coverWeek = pi ? '<p style="margin-top:14px"><span class="chip">هفتهٔ ' + faNum(pi.week) + ' · سه‌ماههٔ ' + faNum(pi.trimester) + '</span></p>' : '';
+        return [
+          { icon: '📖', title: 'کتاب همراه زهرا', cover: true,
+            html: '<p style="font-size:1.05rem">نه ماه، نه فصلِ یک قصهٔ عاشقانه</p><p class="muted">ورق بزن؛ هر صفحه یک قدمِ کوچک و مطمئن. اگر دلت خواست، دکمهٔ «خواندن صفحه» را بزن تا کتاب برایت حرف بزند.</p>' + coverWeek,
+            speak: 'کتاب همراه زهرا. نه ماه، نه فصل از یک قصهٔ عاشقانه. ورق بزن؛ هر صفحه یک قدم کوچک و مطمئن است.' },
+          { icon: '🌱', title: 'این هفتهٔ تو', html: weekHtml, speak: weekSpeak },
+          { icon: '🥗', title: 'تغذیهٔ طلایی', html: '<ul><li>بشقاب سالم: نصف سبزیجات، یک‌چهارم پروتئین، یک‌چهارم غلات کامل.</li><li>پروتئین را در هر سه وعده پخش کن؛ تخم‌مرغ، ماست، حبوبات و مرغ دوستان هرروزه‌اند.</li><li>آهنِ غذا (عدس، گوشت، اسفناج) را با ویتامین C (لیمو، پرتقال، کیوی) بخور تا بهتر جذب شود.</li><li>روزی ۸ تا ۱۰ لیوان آب؛ جرعه‌جرعه و در طول روز.</li><li>میان‌وعدهٔ هوشمند: مغزها، میوه، ماست؛ شیرینی و برشتوک فقط گهگاهی و کم.</li></ul>',
+            speak: 'تغذیهٔ طلایی. بشقاب سالم یعنی نصف سبزیجات، یک چهارم پروتئین و یک چهارم غلات کامل. پروتئین را در هر سه وعده پخش کن. آهن غذا را با ویتامین ث بخور تا بهتر جذب شود. روزی هشت تا ده لیوان آب بنوش.' },
+          { icon: '🚶‍♀️', title: 'بدن و حرکت', html: '<ul><li>هدف: دست‌کم ۱۵۰ دقیقه فعالیت متوسط در هفته؛ پیاده‌روی بهترین و ساده‌ترینش است.</li><li>تمرین کگل را روزانه انجام بده؛ کف لگن قوی، زایمان و بهبودی را آسان‌تر می‌کند.</li><li>خواب به پهلوی چپ جریان خون به کوچولو را بهتر می‌کند؛ بالش بین زانوها کمک می‌کند.</li><li>هر ساعت نشستن، چند دقیقه بلند شو و قدم بزن و شانه‌ها را بچرخان.</li></ul>',
+            speak: 'بدن و حرکت. هدف، دست کم صد و پنجاه دقیقه فعالیت متوسط در هفته است و پیاده‌روی بهترین آن است. تمرین کگل را روزانه انجام بده. خواب به پهلوی چپ جریان خون به کوچولو را بهتر می‌کند.' },
+          { icon: '🧘‍♀️', title: 'ذهن آرام', html: '<ul><li>تنفس آرام: ۴ شماره دم، ۴ نگه‌دار، ۶ شماره بازدم؛ پنج دور، هر وقت ذهنت شلوغ شد.</li><li>خبر و شبکه‌های اجتماعی را پیش از خواب کنار بگذار؛ خواب خوب، خلق خوب می‌سازد.</li><li>هر روز سه خط بنویس: امروز چه حسی داشتم؟ همین نوشتن، ذهن را سبک می‌کند.</li><li>نگرانی‌هایت را با همسرت یا یک آدم امن در میان بگذار؛ تنها نماندن، نصف درمان است.</li></ul>',
+            speak: 'ذهن آرام. تنفس آرام را تمرین کن: چهار شماره دم، چهار شماره نگه دار، شش شماره بازدم. پیش از خواب خبر و شبکه‌های اجتماعی را کنار بگذار. هر روز سه خط از حست بنویس.' },
+          { icon: '🕊️', title: 'روح و معنا', html: '<ul><li>هر صبح یک شکرگزاری کوچک؛ برای بدنی که دارد معجزه می‌سازد.</li><li>دعا و ذکر آرام، با صدای ملایم؛ کوچولو صدای تو را می‌شناسد و با آن آرام می‌گیرد.</li><li>هر روز چند دقیقه با کوچولو حرف بزن یا برایش آواز بخوان؛ این اولین گفت‌وگوهای شماست.</li><li>یک کار کوچکِ خوب برای کسی؛ دلِ بخشنده، دلِ آرام است.</li></ul>',
+            speak: 'روح و معنا. هر صبح یک شکرگزاری کوچک داشته باش. با کوچولو حرف بزن و برایش آواز بخوان؛ او صدای تو را می‌شناسد و با آن آرام می‌گیرد.' },
+          { icon: '🩺', title: 'پزشکی و ویزیت‌ها', html: '<ul><li>ویزیت‌های منظم را جا نینداز؛ فشار خون و وزن در هر ویزیت چک می‌شود.</li><li>تست قند بارداری معمولاً هفتهٔ ۲۴ تا ۲۸ است؛ با سابقهٔ خانوادگی دیابت، زمانش را از پزشکت بپرس.</li><li>مکمل‌ها (اسید فولیک، آهن، ویتامین D) فقط طبق تجویز پزشک خودت.</li><li>سونوگرافی‌ها و آزمایش‌ها را در تقویم پلنر ثبت کن تا چیزی از قلم نیفتد.</li></ul>',
+            speak: 'پزشکی و ویزیت‌ها. ویزیت‌های منظم را جا نینداز. تست قند بارداری معمولاً هفتهٔ بیست و چهار تا بیست و هشت است. مکمل‌ها را فقط طبق تجویز پزشک خودت مصرف کن.' },
+          { icon: '🚨', title: 'علائم هشدار', html: '<p>با دیدن هرکدام از این‌ها <b>بی‌درنگ</b> با پزشک یا اورژانس تماس بگیر:</p><ul>' + WARNING_SIGNS.slice(0, 6).map((s) => '<li>' + esc(s) + '</li>').join('') + '</ul><p class="small muted">در هر تردیدی، تماس گرفتن همیشه انتخاب درست است.</p>',
+            speak: 'علائم هشدار. با دیدن هر کدام از علائم این صفحه، بی‌درنگ با پزشک یا اورژانس تماس بگیر. در هر تردیدی، تماس گرفتن همیشه انتخاب درست است.' },
+          { icon: '💌', title: 'صفحهٔ آخر — برای تو', cover: true,
+            html: '<p>زهرا جان،</p><p>این نه ماه فقط ساختنِ یک آدم کوچک نیست؛ ساختنِ یک «ما»ی تازه است. هر ورقِ این کتاب را که زدی، یک روز نزدیک‌تر شدی.</p><p>هرجا خسته شدی، همین‌جا برگرد؛ این کتاب و صاحبش کنارت‌اند.</p><p style="margin-top:16px">با عشق، همسفرت 🌷</p>',
+            speak: 'صفحهٔ آخر، برای تو. زهرا جان، این نه ماه فقط ساختن یک آدم کوچک نیست؛ ساختن یک مای تازه است. هر ورق این کتاب را که زدی، یک روز نزدیک‌تر شدی. با عشق، همسفرت.' }
+        ];
+      }
+      function bookHTML() {
+        return '<div class="card"><h2 style="margin-top:0">📖 کتاب همراه زهرا — ورق‌زدنی با صدا</h2>' +
+          '<div class="bk-tools">' +
+          '<button type="button" class="btn sm" id="bkSpeak">🔊 خواندن این صفحه</button>' +
+          '<button type="button" class="btn ghost sm" id="bkAuto">🔁 خواندن پیوسته: خاموش</button>' +
+          '</div>' +
+          '<div class="book-stage"><div class="book-page" id="bkPage"></div></div>' +
+          '<div class="bk-nav"><button type="button" class="btn ghost sm" id="bkPrev">‹ صفحهٔ قبل</button>' +
+          '<span class="small muted" id="bkCount"></span>' +
+          '<button type="button" class="btn ghost sm" id="bkNext">صفحهٔ بعد ›</button></div>' +
+          '<div class="bk-dots" id="bkDots" style="margin-top:10px"></div></div>';
+      }
+      function bkRender(dir) {
+        const pages = bkPages();
+        bkIdx = Math.min(pages.length - 1, Math.max(0, bkIdx));
+        const p = pages[bkIdx], pageEl = $('#bkPage');
+        if (!pageEl) return;
+        const fill = () => {
+          pageEl.innerHTML = '<div class="' + (p.cover ? 'bk-cover' : '') + '"><div class="bk-icon">' + p.icon + '</div><h3 class="bk-title">' + esc(p.title) + '</h3><div>' + p.html + '</div></div>';
+          pageEl.classList.remove('bk-flip-out-n', 'bk-flip-out-p');
+          pageEl.classList.add(dir === 'p' ? 'bk-flip-in-p' : 'bk-flip-in-n');
+          setTimeout(() => pageEl.classList.remove('bk-flip-in-n', 'bk-flip-in-p'), 380);
+        };
+        if (dir) {
+          pageEl.classList.add(dir === 'p' ? 'bk-flip-out-p' : 'bk-flip-out-n');
+          setTimeout(fill, 250);
+        } else fill();
+        $('#bkCount').textContent = 'صفحهٔ ' + faNum(bkIdx + 1) + ' از ' + faNum(pages.length);
+        $('#bkDots').innerHTML = pages.map((_, i) => '<button type="button" class="bk-dot' + (i === bkIdx ? ' on' : '') + '" data-bkdot="' + i + '" aria-label="صفحهٔ ' + faNum(i + 1) + '"></button>').join('');
+        $('#bkPrev').disabled = bkIdx === 0;
+        $('#bkNext').disabled = bkIdx === pages.length - 1;
+      }
+      function bkStopSpeak() {
+        if ('speechSynthesis' in window) speechSynthesis.cancel();
+        bkSpeaking = false;
+        const b = $('#bkSpeak'); if (b) b.textContent = '🔊 خواندن این صفحه';
+      }
+      function bkSpeak() {
+        if (!('speechSynthesis' in window)) { toast('مرورگر این گوشی پخش صدا ندارد'); return; }
+        if (bkSpeaking) { bkStopSpeak(); return; }
+        const pages = bkPages(), p = pages[bkIdx];
+        speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(p.title + '. ' + p.speak);
+        u.lang = 'fa-IR'; u.rate = 0.95;
+        try { const v = speechSynthesis.getVoices().find((x) => x.lang && x.lang.toLowerCase().indexOf('fa') === 0); if (v) u.voice = v; } catch (e) {}
+        bkSpeaking = true;
+        const b = $('#bkSpeak'); if (b) b.textContent = '⏸ توقف خواندن';
+        u.onend = () => {
+          bkSpeaking = false;
+          const bb = $('#bkSpeak'); if (bb) bb.textContent = '🔊 خواندن این صفحه';
+          if (bkAuto && bkIdx < bkPages().length - 1) { bkIdx++; bkRender('n'); setTimeout(bkSpeak, 450); }
+        };
+        u.onerror = () => { bkSpeaking = false; const bb = $('#bkSpeak'); if (bb) bb.textContent = '🔊 خواندن این صفحه'; };
+        speechSynthesis.speak(u);
+      }
+      function bindBook(el) {
+        if (!$('#bkPage')) return;
+        bkRender(null);
+        $('#bkNext').addEventListener('click', () => { bkStopSpeak(); if (bkIdx < bkPages().length - 1) { bkIdx++; bkRender('n'); } });
+        $('#bkPrev').addEventListener('click', () => { bkStopSpeak(); if (bkIdx > 0) { bkIdx--; bkRender('p'); } });
+        $('#bkSpeak').addEventListener('click', bkSpeak);
+        $('#bkAuto').addEventListener('click', (e) => { bkAuto = !bkAuto; e.currentTarget.textContent = bkAuto ? '🔁 خواندن پیوسته: روشن' : '🔁 خواندن پیوسته: خاموش'; if (bkAuto && !bkSpeaking) bkSpeak(); });
+        $('#bkDots').addEventListener('click', (e) => { const d = e.target.closest('[data-bkdot]'); if (!d) return; bkStopSpeak(); const i = Number(d.getAttribute('data-bkdot')); const dir = i > bkIdx ? 'n' : 'p'; bkIdx = i; bkRender(dir); });
+        if ('speechSynthesis' in window && speechSynthesis.onvoiceschanged !== undefined) { try { speechSynthesis.onvoiceschanged = () => {}; } catch (e) {} }
+      }
+
       /* ================= Guide ================= */
       function renderGuide() {
         const el = $("#view-guide");
         el.innerHTML =
           '<h1 style="font-size:1.35rem;margin-bottom:12px">راهنمای بارداری سالم</h1>' +
+          bookHTML() +
           '<div class="card" id="install-card-guide">' + installCardHTML() + '</div>' +
 
           '<div class="warn-card"><h2>علائم هشدار — بی‌درنگ با پزشک یا اورژانس تماس بگیر</h2><ul class="tight">' +
@@ -1029,6 +1161,7 @@
           SOURCES.map((s) => '<li><a href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + "</a></li>").join("") + '</ul>' +
           '<p class="small muted">محتوای این راهنما آموزش عمومی بر پایهٔ ACOG، WHO و NHS است و جای ویزیت و نظر پزشک خودت را نمی‌گیرد. مکمل و دارو را فقط طبق تجویز پزشکت مصرف کن.</p></div>';
         bindMileButtons(el);
+        bindBook(el);
       }
 
 
