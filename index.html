@@ -476,7 +476,7 @@
       const LS_KEY = "zahra-planner-v1";
       let DB = { profile: null, logs: {}, events: [], supplements: ["اسید فولیک", "آهن", "ویتامین D", "امگا ۳"] };
       try { const raw = localStorage.getItem(LS_KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === "object") DB = Object.assign(DB, p); } } catch (e) {}
-      function save() { try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} }
+      function save() { DB._ts = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} scheduleCloudPush(); }
       function pregInfo(onIso) {
         if (!DB.profile) return null;
         const due = DB.profile.dueIso, lmp = DB.profile.lmpIso;
@@ -1146,8 +1146,17 @@
           DB.supplements.map((s, i) => '<div class="head-row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span>' + esc(s) + '</span><button type="button" class="btn line sm" data-suppdel="' + i + '">حذف</button></div>').join("") +
           '<label class="f">مکمل تازه</label><div class="head-row"><input type="text" id="supp-new" placeholder="نام مکمل" style="flex:1" /><button type="button" class="btn sm" id="supp-add">افزودن</button></div></div>' +
 
+          '<div class="card"><h2>ذخیرهٔ ابری — گیت‌هاب خصوصی تو</h2>' +
+          '<p class="muted small" style="margin-top:0">با اتصال این بخش، اطلاعات پلنر (تاریخ شروع، ثبت‌های روزانه و رویدادها) در یک ریپوی <b>خصوصی</b> در گیت‌هاب خودت (hosein69) ذخیره و بین گوشی‌ها همگام می‌شود؛ روی گوشی تازه کافی است همین توکن را وارد کنی تا همه‌چیز برگردد و دیگر از اول اطلاعات نخواهد. توکن فقط روی همین گوشی می‌ماند.</p>' +
+          '<label class="f">توکن دسترسی گیت‌هاب (Fine-grained)</label><input type="password" id="cl-token" placeholder="github_pat_…" autocomplete="off" />' +
+          '<label class="f">نام ریپوی خصوصی داده</label><input type="text" id="cl-repo" value="zahra-planner-data" />' +
+          '<p class="small muted" id="cl-status" style="margin:8px 0"></p>' +
+          '<div class="row2"><button type="button" class="btn" id="cl-connect">اتصال و همگام‌سازی</button><button type="button" class="btn ghost" id="cl-push">ذخیرهٔ ابری اکنون</button></div>' +
+          '<button type="button" class="btn line sm block" id="cl-clear" style="margin-top:10px">قطع اتصال این گوشی</button>' +
+          '<p class="small muted" style="margin-bottom:0">ساخت توکن: گیت‌هاب ← عکس پروفایل ← Settings ← Developer settings ← Personal access tokens ← Fine-grained tokens ← ساخت توکن تازه؛ دسترسی را فقط به ریپوی داده بده و مجوز Contents را Read and write کن.</p></div>' +
+
           '<div class="card"><h2>پشتیبان‌گیری از داده‌ها</h2>' +
-          '<p class="muted small" style="margin-top:0">داده‌ها فقط روی همین گوشی ذخیره می‌شوند. برای تعویض گوشی یا اطمینان، یک فایل پشتیبان بگیر و نگهش دار؛ با «بازیابی» همان فایل را برگردان.</p>' +
+          '<p class="muted small" style="margin-top:0">اگر ذخیرهٔ ابری وصل نباشد، داده‌ها فقط روی همین گوشی می‌مانند. برای اطمینان بیشتر، یک فایل پشتیبان بگیر و نگهش دار؛ با «بازیابی» همان فایل را برگردان.</p>' +
           '<div class="row2"><button type="button" class="btn ghost" id="exp">گرفتن پشتیبان</button>' +
           '<label class="btn line" style="text-align:center">بازیابی از فایل<input type="file" id="imp" accept="application/json" class="hidden" /></label></div>' +
           '<button type="button" class="btn line sm block" id="wipe" style="margin-top:14px;color:var(--warn);border-color:var(--warn)">پاک‌کردن همهٔ داده‌ها و شروع دوباره</button></div>';
@@ -1176,10 +1185,82 @@
           r.onload = () => { try { const p = JSON.parse(r.result); if (p && p.profile) { DB = Object.assign({ logs: {}, events: [], supplements: [] }, p); save(); viewWeek = null; enterApp(); toast("پشتیبان بازیابی شد"); } else toast("فایل معتبر نیست"); } catch (e) { toast("فایل معتبر نیست"); } };
           r.readAsText(f);
         });
+        (function () {
+          const cfg = cloudCfg();
+          if (cfg) { $("#cl-token").value = cfg.token; $("#cl-repo").value = cfg.repo || "zahra-planner-data"; $("#cl-status").textContent = "این گوشی متصل است" + (cfg.lastSync ? " · آخرین همگام‌سازی: " + new Date(cfg.lastSync).toLocaleString("fa-IR") : "") + " — هر ثبت تازه خودکار در ابر هم ذخیره می‌شود."; }
+          else $("#cl-status").textContent = "این گوشی هنوز به ابر وصل نیست.";
+          $("#cl-connect").addEventListener("click", cloudConnect);
+          $("#cl-push").addEventListener("click", () => cloudPush(false));
+          $("#cl-clear").addEventListener("click", () => { cloudSaveCfg(null); toast("اتصال این گوشی قطع شد"); renderSettings(); });
+        })();
         $("#wipe").addEventListener("click", () => {
           if ($("#wipe").dataset.arm) { localStorage.removeItem(LS_KEY); location.reload(); }
           else { $("#wipe").dataset.arm = "1"; $("#wipe").textContent = "مطمئنی؟ برای پاک‌کردن همه‌چیز دوباره بزن"; }
         });
+      }
+
+
+      /* ================= Cloud sync: private GitHub repo ================= */
+      const CLOUD_LS = "zahra-planner-cloud-v1";
+      const CLOUD_OWNER = "hosein69";
+      let cloudTimer = null;
+      function cloudCfg() { try { const c = JSON.parse(localStorage.getItem(CLOUD_LS) || "null"); return c && c.token ? c : null; } catch (e) { return null; } }
+      function cloudSaveCfg(c) { try { if (c) localStorage.setItem(CLOUD_LS, JSON.stringify(c)); else localStorage.removeItem(CLOUD_LS); } catch (e) {} }
+      function scheduleCloudPush() { if (!cloudCfg()) return; clearTimeout(cloudTimer); cloudTimer = setTimeout(() => cloudPush(true), 2500); }
+      const b64e = (str) => { const bytes = new TextEncoder().encode(str); let bin = ""; bytes.forEach((b) => { bin += String.fromCharCode(b); }); return btoa(bin); };
+      const b64d = (b64) => { const bin = atob(String(b64).replace(/\n/g, "")); const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0)); return new TextDecoder().decode(bytes); };
+      async function ghReq(path, method, body) {
+        const cfg = cloudCfg(); if (!cfg) throw new Error("nocfg");
+        const r = await fetch("https://api.github.com" + path, { method: method || "GET", headers: { "Authorization": "Bearer " + cfg.token, "Accept": "application/vnd.github+json", "Content-Type": "application/json" }, body: body ? JSON.stringify(body) : undefined });
+        if (!r.ok) throw new Error("gh" + r.status);
+        return r.status === 204 ? null : r.json();
+      }
+      async function cloudFetchFile() {
+        const cfg = cloudCfg(); if (!cfg) return null;
+        const f = await ghReq("/repos/" + CLOUD_OWNER + "/" + cfg.repo + "/contents/data.json");
+        cfg.sha = f.sha; cloudSaveCfg(cfg);
+        return JSON.parse(b64d(f.content));
+      }
+      async function cloudPull() {
+        if (!cloudCfg()) return false;
+        try {
+          const remote = await cloudFetchFile();
+          if (remote && remote._ts && (!DB._ts || remote._ts > DB._ts) && (remote.profile || Object.keys(remote.logs || {}).length)) {
+            DB = Object.assign({ profile: null, logs: {}, events: [], supplements: [] }, remote);
+            try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {}
+            return true;
+          }
+        } catch (e) {}
+        return false;
+      }
+      async function cloudPush(silent, retried) {
+        const cfg = cloudCfg(); if (!cfg) return false;
+        try {
+          const body = { message: "planner sync", content: b64e(JSON.stringify(DB)) };
+          if (cfg.sha) body.sha = cfg.sha;
+          const r = await ghReq("/repos/" + CLOUD_OWNER + "/" + cfg.repo + "/contents/data.json", "PUT", body);
+          cfg.sha = r.content.sha; cfg.lastSync = Date.now(); cloudSaveCfg(cfg);
+          if (!silent) toast("در گیت‌هاب خصوصی ذخیره شد");
+          return true;
+        } catch (e) {
+          if (!retried && (e.message === "gh409" || e.message === "gh422")) {
+            try { await cloudFetchFile(); return cloudPush(silent, true); } catch (_) {}
+          }
+          if (!silent) toast("خطا در ذخیرهٔ ابری — توکن و نام ریپو را بررسی کن");
+          return false;
+        }
+      }
+      async function cloudConnect() {
+        const tok = ($("#cl-token").value || "").trim();
+        const repo = ($("#cl-repo").value || "").trim() || "zahra-planner-data";
+        if (!tok) { toast("اول توکن را وارد کن"); return; }
+        cloudSaveCfg({ token: tok, repo: repo, sha: null, lastSync: null });
+        const st = $("#cl-status"); if (st) st.textContent = "در حال بررسی اتصال…";
+        try { await ghReq("/repos/" + CLOUD_OWNER + "/" + repo); }
+        catch (e) { if (st) st.textContent = "ریپو پیدا نشد یا توکن به آن دسترسی ندارد — نام ریپو و مجوز توکن را بررسی کن."; return; }
+        const applied = await cloudPull();
+        if (applied) { viewWeek = null; renderWidget(); toast("داده‌های ابری برگشت"); showView("home"); }
+        else { const ok = await cloudPush(false); if (ok && st) st.textContent = "متصل شد و داده‌های این گوشی در ابر ذخیره شد."; renderSettings(); }
       }
 
       /* ================= Navigation & boot ================= */
@@ -1209,8 +1290,9 @@
         $$(".tabbar button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.tab)));
         renderWidget();
         if (document.documentElement.dataset.hatchView === "widget") return;
-        if (DB.profile) enterApp();
-        else { $("#view-setup").classList.add("on"); initSetup(); }
+        const decide = () => { if (DB.profile) enterApp(); else { $("#view-setup").classList.add("on"); initSetup(); } };
+        if (cloudCfg()) cloudPull().then(() => { renderWidget(); decide(); }).catch(() => decide());
+        else decide();
       }
       boot();
     </script>
