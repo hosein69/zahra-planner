@@ -181,6 +181,28 @@
       .mile { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px dashed var(--line); }
       .mile:last-child { border-bottom: none; }
       .mile .wk { flex: none; width: 74px; font-weight: 900; color: var(--accent-deep); font-size: .85rem; padding-top: 2px; }
+
+      /* ---- Food tab: motion & components ---- */
+      @keyframes fxUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+      @keyframes fxBar { from { width: 0; } }
+      @keyframes fxRing { from { stroke-dashoffset: 214; } }
+      @keyframes fxSpin { from { transform: rotate(-90deg); } to { transform: rotate(270deg); } }
+      @keyframes fxPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.35); } }
+      .fx-in { opacity: 0; animation: fxUp .55s ease forwards; }
+      .hero-food { background: linear-gradient(135deg, #2B2320, #4A2E1B); color: #FBF6EE; border: none; }
+      .hero-food h2, .hero-food b { color: #FFD9B8; }
+      .hero-food .muted { color: #E8D9C8; }
+      .ring-wrap { display: flex; align-items: center; gap: 16px; }
+      .ring-num { font-size: 1.5rem; font-weight: 800; color: #fff; }
+      .plate-box { display: flex; gap: 14px; align-items: center; }
+      .plate-svg { animation: fxSpin 46s linear infinite; transform-origin: 50% 50%; flex: none; }
+      .pbar { height: 7px; background: var(--line); border-radius: 99px; margin-top: 7px; overflow: hidden; }
+      .pbar > i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #FF8A4A, #FF6F23); animation: fxBar 1s ease .2s both; }
+      .tl { position: relative; }
+      .tl:before { content: ""; position: absolute; right: 5px; top: 14px; bottom: 14px; width: 2px; background: linear-gradient(180deg, #FF6F23, #FFD9B8); border-radius: 2px; }
+      .tl .mile { position: relative; padding-right: 22px; }
+      .tl .mile:before { content: ""; position: absolute; right: 0; top: 18px; width: 12px; height: 12px; border-radius: 50%; background: #FF6F23; border: 2px solid #FBF6EE; box-shadow: 0 0 0 2px #FF6F23; animation: fxPulse 2.6s ease-in-out infinite; }
+      .evi li { margin-bottom: 7px; }
       .nut { padding: 12px 0; border-bottom: 1px dashed var(--line); }
       .nut:last-child { border-bottom: none; }
       .nut b { font-weight: 900; }
@@ -270,6 +292,7 @@
           <section id="view-home" class="view on"></section>
           <section id="view-log" class="view"></section>
           <section id="view-cal" class="view"></section>
+          <section id="view-food" class="view"></section>
           <section id="view-stats" class="view"></section>
           <section id="view-guide" class="view"></section>
           <section id="view-settings" class="view"></section>
@@ -286,6 +309,10 @@
           <button type="button" data-tab="cal">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
             تقویم
+          </button>
+          <button type="button" data-tab="food">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 8.5c-1-1.7-3-2.3-4.7-1.4C5.4 8.2 4.6 11 5.4 14c.7 2.7 2.3 6 4.1 6 1 0 1.4-.5 2.5-.5s1.5.5 2.5.5c1.8 0 3.4-3.3 4.1-6 .8-3-.1-5.8-1.9-6.9C15 6.2 13 6.8 12 8.5Z"/><path d="M12 8c0-2 1-3.5 3-4"/></svg>
+            تغذیه
           </button>
           <button type="button" data-tab="stats">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-8M21 20H3"/></svg>
@@ -1004,6 +1031,102 @@
         bindMileButtons(el);
       }
 
+
+      /* ================= Nutrition tab: food basket + daily meal plan ================= */
+      /* Values are approximate per portion, based on USDA FoodData Central averages. */
+      const FOOD_BASKET = [
+        ["تخم‌مرغ", "۱ عدد بزرگ", "۷۰", "۶ گرم", "کولین ۱۴۷ میلی‌گرم", "یکی از بهترین منابع کولین برای رشد مغز جنین؛ دو عدد در صبحانه نزدیک یک‌سوم نیاز روزانه را می‌دهد."],
+        ["شیر پاستوریزه", "۱ لیوان (۲۴۰ میلی‌لیتر)", "۱۲۰", "۸ گرم", "کلسیم ۳۰۰ میلی‌گرم", "ساده‌ترین راه رسیدن به کلسیم روزانه؛ یک لیوان صبح و یک لیوان پیش از خواب یعنی ۶۰۰ میلی‌گرم."],
+        ["ماست", "۱ لیوان", "۱۵۰", "۱۰ گرم", "کلسیم ۲۵۰ میلی‌گرم و پروبیوتیک", "به گوارش و یبوست بارداری کمک می‌کند؛ نوع ساده و کم‌شکر انتخاب بهتری است."],
+        ["عدس پخته", "۱ لیوان", "۲۳۰", "۱۸ گرم", "فولات ۳۵۸ میکروگرم و آهن ۶٫۶ میلی‌گرم", "قهرمان سبد غذایی: هم‌زمان فولات، آهن، فیبر و پروتئین گیاهی؛ ستارهٔ عدسی و عدس‌پلو."],
+        ["لوبیا و نخود پخته", "۱ لیوان", "۲۴۰", "۱۵ گرم", "فولات حدود ۲۸۰ میکروگرم و فیبر ۱۵ گرم", "قند خون را آرام بالا می‌برد و مدت طولانی سیر نگه می‌دارد؛ خوراک لوبیا و آش‌ها."],
+        ["اسفناج پخته", "۱ لیوان", "۴۱", "۵ گرم", "فولات ۲۶۳ میکروگرم و آهن ۶٫۴ میلی‌گرم", "بورانی، کوکو و نرگسی راه‌های خوشمزه‌اش‌اند؛ کنارش لیمو یا پرتقال بخور تا آهنش بهتر جذب شود."],
+        ["نان جو یا سنگک سبوس‌دار", "۱ کف دست (۳۰ گرم)", "۸۰", "۳ گرم", "فیبر ۲ تا ۳ گرم", "نان اصلی خانه: فیبرش قند خون را آرام‌تر از نان سفید بالا می‌برد و جلوی یبوست را می‌گیرد."],
+        ["مرغ پخته", "۱۰۰ گرم", "۱۶۵", "۳۱ گرم", "آهن و ویتامین B12", "پروتئین کامل و سبک؛ در ناهار یا شام، کنار سبزیجات رنگی کامل‌تر می‌شود."],
+        ["ماهی قزل‌آلا یا سالمون", "۱۰۰ گرم", "۲۰۰", "۲۲ گرم", "DHA حدود ۱۲۰۰ میلی‌گرم", "دو وعده در هفته نیاز DHA مغز و چشم جنین را پوشش می‌دهد؛ از ماهی‌های کم‌جیوه انتخاب کن."],
+        ["گردو", "۳۰ گرم (حدود ۷ عدد)", "۱۸۵", "۴ گرم", "امگا ۳ گیاهی (ALA) ۲٫۵ گرم", "میان‌وعدهٔ مقوی واقعی؛ همراه خرما یا پنیر، هم سیرکننده است هم قند را آرام نگه می‌دارد."],
+        ["ارده (کنجد)", "۱ قاشق غذاخوری", "۹۰", "۳ گرم", "کلسیم ۶۴ میلی‌گرم و آهن", "برای روزهایی که لبنیات کمتر خورده می‌شود، یک منبع خوب کلسیم است؛ با شیره کم و گهگاهی."],
+        ["پرتقال یا کیوی", "۱ عدد", "۶۰", "۱ گرم", "ویتامین C حدود ۷۰ میلی‌گرم", "ویتامین C جذب آهن غذا را چند برابر می‌کند؛ بهترین دوستِ وعده‌های عدس و گوشت."],
+        ["خرما", "۲ تا ۳ عدد", "۱۳۰", "۱ گرم", "انرژی، پتاسیم و فیبر", "شیرینی طبیعی و مقوی؛ چون قند دارد، کم و همراه گردو یا مغزها خورده شود تا قند خون آرام بماند."]
+      ];
+      const FOOD_PROT = [6, 8, 10, 18, 15, 5, 3, 31, 22, 4, 3, 1, 1];
+      const MEAL_PLAN = [
+        ["۷:۳۰", "صبحانه", "نان جو یا سنگک + پنیر پاستوریزه و گردو + خیار و گوجه + ۱ تخم‌مرغ آب‌پز + ۱ لیوان شیر", "حدود ۴۵۰ کیلوکالری و ۲۰ گرم پروتئین؛ کولین و کلسیم روز از همین‌جا شروع می‌شود."],
+        ["۱۰:۰۰", "میان‌وعدهٔ صبح", "۱ میوهٔ فصل (سیب، پرتقال یا کیوی) + ۱۰ عدد بادام، یا یک کاسهٔ کوچک ماست و میوه", "حدود ۱۸۰ کیلوکالری؛ ویتامین C این میان‌وعده جذب آهن ناهار را بهتر می‌کند."],
+        ["۱۳:۰۰", "ناهار (وعدهٔ اصلی)", "عدس‌پلو یا برنج با مرغ (۱۰۰ تا ۱۲۰ گرم) + سالاد بزرگ با روغن زیتون و آب‌لیمو + یک کاسه ماست", "حدود ۷۰۰ کیلوکالری و ۴۰ گرم پروتئین؛ کامل‌ترین وعدهٔ روز از نظر آهن و فولات."],
+        ["۱۶:۳۰", "میان‌وعدهٔ عصر", "۲ تا ۳ خرما + ۲ گردو، یا نان و اردهٔ کم، همراه چای کم‌رنگ", "حدود ۱۸۰ کیلوکالری؛ انرژی آرام و بدون جهش قند، برای رفع خستگی عصر."],
+        ["۱۹:۳۰", "شام", "سوپ یا خوراک عدس و لوبیا با نان سنگک و سبزی‌خوردن، یا املت اسفناج و تخم‌مرغ + ماست", "حدود ۵۵۰ کیلوکالری و ۲۵ گرم پروتئین؛ سبک‌تر از ناهار تا خواب راحت‌تر باشد."],
+        ["۲۲:۰۰", "پیش از خواب (در صورت گرسنگی)", "۱ لیوان شیر گرم یا یک کاسهٔ کوچک ماست", "حدود ۱۲۰ کیلوکالری؛ کلسیم شبانه و کمک به خواب آرام‌تر."]
+      ];
+      const FOOD_SOURCES = [
+        ["ACOG — تغذیه در بارداری", "https://www.acog.org/womens-health/faqs/nutrition-during-pregnancy"],
+        ["متاآنالیز ۲۰۲۴: الگوی مدیترانه‌ای و دیابت بارداری (Nutrition & Diabetes)", "https://www.nature.com/articles/s41387-024-00313-2"],
+        ["متاآنالیز کارآزمایی‌ها ۲۰۲۴: رژیم مدیترانه‌ای در بارداری (PubMed)", "https://pubmed.ncbi.nlm.nih.gov/38889571/"],
+        ["مرور نظام‌مند کارآزمایی‌ها (۲۰۲۶): رژیم مدیترانه‌ای و دیابت بارداری", "https://pubmed.ncbi.nlm.nih.gov/41314406/"],
+        ["مرور روایی ۲۰۲۶: تغذیهٔ مادر و پیامدهای جنین (Nutrients)", "https://mdpi-res.com/d_attachment/nutrients/nutrients-18-01375/article_deploy/nutrients-18-01375.pdf?version=1777292428"]
+      ];
+      function renderFood() {
+        const el = $("#view-food");
+        const info = pregInfo(todayIso());
+        const tri = info ? info.trimester : 2;
+        const extraKcal = tri === 1 ? 0 : tri === 2 ? 340 : 450;
+        const planKcal = 2180;
+        const dayTarget = 2000 + extraKcal;
+        const pct = Math.min(100, Math.round(planKcal / dayTarget * 100));
+        const off = Math.round(214 * (1 - pct / 100));
+        const triName = tri === 1 ? "اول" : tri === 2 ? "دوم" : "سوم";
+        const hero =
+          '<div class="card hero-food fx-in"><div class="ring-wrap">' +
+          '<svg width="92" height="92" viewBox="0 0 92 92" aria-hidden="true"><circle cx="46" cy="46" r="34" fill="none" stroke="#5A4030" stroke-width="9"/><circle cx="46" cy="46" r="34" fill="none" stroke="#FF6F23" stroke-width="9" stroke-linecap="round" stroke-dasharray="214" style="stroke-dashoffset:' + off + ';animation:fxRing 1.3s ease .2s both" transform="rotate(-90 46 46)"/><text x="46" y="52" text-anchor="middle" font-size="17" font-weight="800" fill="#fff">' + faNum(pct) + '٪</text></svg>' +
+          '<div><h2 style="margin:0 0 4px">برنامهٔ امروزِ تو' + (info ? ' — هفتهٔ ' + faNum(info.week) + '، سه‌ماههٔ ' + triName : '') + '</h2>' +
+          '<div class="ring-num">' + faNum(planKcal.toLocaleString("en-US")) + ' <span style="font-size:.85rem">کیلوکالری در برنامهٔ نمونه</span></div>' +
+          '<p class="muted small" style="margin:4px 0 0">هدف تقریبی امروز: حدود ' + faNum(dayTarget.toLocaleString("en-US")) + ' کیلوکالری (' + (extraKcal ? '+' + faNum(extraKcal) + ' نسبت به پیش از بارداری' : 'سه‌ماههٔ اول کالری اضافه نمی‌خواهد') + ') و دست‌کم ۷۱ گرم پروتئین. برنامهٔ نمونه ۹۳ گرم پروتئین دارد.</p></div></div></div>';
+        const plate =
+          '<div class="plate-box"><svg class="plate-svg" width="104" height="104" viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="30" fill="none" stroke="#7A9B4E" stroke-width="17" stroke-dasharray="94.3 188.5"/><circle cx="52" cy="52" r="30" fill="none" stroke="#FF6F23" stroke-width="17" stroke-dasharray="47.1 188.5" stroke-dashoffset="-94.3"/><circle cx="52" cy="52" r="30" fill="none" stroke="#D9A441" stroke-width="17" stroke-dasharray="47.1 188.5" stroke-dashoffset="-141.4"/><circle cx="52" cy="52" r="16" fill="#FBF6EE"/></svg>' +
+          '<p style="margin:0"><b>بشقاب سالم هر وعده:</b> نصف سبزی و سالاد <span style="color:#7A9B4E">●</span>، یک‌چهارم پروتئین <span style="color:#FF6F23">●</span> و یک‌چهارم غلات کامل <span style="color:#D9A441">●</span> — نان جو و سنگک سبوس‌دار، برنج همراه حبوبات.</p></div>';
+        el.innerHTML =
+          '<h1 style="font-size:1.35rem;margin-bottom:12px">تغذیه و برنامهٔ غذایی روزانه</h1>' +
+          hero +
+          '<div class="card fx-in" style="animation-delay:.08s"><h2>الگوی کلی: مدیترانه‌ای، به سبک خانهٔ ما</h2>' + plate +
+          '<h3>هدف‌های روزانه (ACOG)</h3>' +
+          NUTRIENTS.map((n) => '<div class="nut"><b>' + esc(n[0]) + '</b> — <span class="amt">' + esc(n[1]) + '</span></div>').join("") +
+          '<ul class="tight">' + CALORIE_NOTES.map((c) => "<li>" + esc(c) + "</li>").join("") + '</ul></div>' +
+
+          '<div class="card fx-in" style="animation-delay:.14s"><h2>تازه از مقالات ۲۰۲۴ تا ۲۰۲۶</h2><ul class="tight evi">' +
+          '<li><b>رژیم مدیترانه‌ای و دیابت بارداری:</b> متاآنالیز ۲۰۲۴ مجلهٔ Nutrition & Diabetes (۱۰ مطالعه) پایبندی بالا به این الگو را با ۳۶٪ شانس کمتر دیابت بارداری همراه دانست؛ متاآنالیز کارآزمایی‌های تصادفی ۲۰۲۴ هم کاهش معنادار خطر را نشان داد (RR حدود ۰٫۷۱) و مرور نظام‌مند ۲۰۲۶ همین اثر را در کارآزمایی‌ها تأیید کرد.</li>' +
+          '<li><b>امگا ۳ و زایمان زودرس:</b> مرور کاکرین روی ۷۰ کارآزمایی (نزدیک ۲۰ هزار زن) نشان داد امگا ۳ زایمان زودرس را از ۱۳٫۴٪ به ۱۱٫۹٪ و زایمان خیلی زودرس (پیش از هفتهٔ ۳۴) را از ۴٫۶٪ به ۲٫۷٪ رساند — دو وعده ماهی کم‌جیوه در هفته همین‌جا معنا پیدا می‌کند.</li>' +
+          '<li><b>کولین، مادهٔ فراموش‌شده:</b> متاآنالیز ۲۰۲۵ در Nutrition Reviews نشان داد بیشتر زنان باردار به ۴۵۰ میلی‌گرم روزانه نمی‌رسند و بیشتر مولتی‌ویتامین‌های بارداری کولین کمی دارند یا اصلاً ندارند؛ تخم‌مرغ ساده‌ترین جبران است (هر عدد ۱۴۷ میلی‌گرم).</li>' +
+          '<li><b>کمترِ فراوری‌شده، بهتر:</b> مرور روایی ۲۰۲۶ مجلهٔ Nutrients جمع‌بندی می‌کند که الگوی پُرمادهٔ مغذی و کم‌فراوری‌شده، با قند افزوده و خوراکی‌های فوق‌فراوری‌شدهٔ کمتر، با رشد سالم‌تر جنین و متابولیسم آرام‌تر مادر همراه است.</li>' +
+          '<li><b>آهنِ تجویزی، هوشمندانه‌تر:</b> پژوهش‌های تازه نشان می‌دهند آهن خوراکی اگر یک‌روزدرمیان مصرف شود، هم جذب بهتری دارد هم عوارض گوارشی کمتر؛ البته فقط اگر پزشکت تجویز کرده و زمان‌بندی‌اش را با او هماهنگ کرده باشی.</li></ul></div>' +
+
+          '<div class="card"><h2>سبد غذایی زهرا — ارزش غذایی هر خوراکی</h2>' +
+          '<p class="muted small" style="margin-top:0">عددها میانگین تقریبی هر سهم‌اند (بر پایهٔ USDA) و نوار زیر هر خوراکی، پروتئینش را نسبت به پُرپروتئین‌ترین عضو سبد (مرغ) نشان می‌دهد.</p>' +
+          FOOD_BASKET.map((f, i) => '<div class="nut fx-in" style="animation-delay:' + Math.min(i * 60, 600) + 'ms"><b>' + esc(f[0]) + '</b> · ' + esc(f[1]) + '<br/>انرژی: ' + esc(f[2]) + ' کیلوکالری · پروتئین: ' + esc(f[3]) + '<div class="pbar"><i style="width:' + Math.max(4, Math.round(FOOD_PROT[i] / 31 * 100)) + '%"></i></div><span class="amt">' + esc(f[4]) + '</span><br/><span class="muted small">' + esc(f[5]) + '</span></div>').join("") + '</div>' +
+
+          '<div class="card"><h2>برنامهٔ غذایی یک روز کامل</h2>' +
+          '<p class="muted small" style="margin-top:0">سه وعدهٔ اصلی و سه میان‌وعده؛ جمع روز حدود ۲۱۸۰ کیلوکالری و ۹۳ گرم پروتئین. برای سه‌ماههٔ دوم چیده شده: در سه‌ماههٔ اول میان‌وعدهٔ پیش از خواب را فقط اگر گرسنه بودی بخور و در سه‌ماههٔ سوم یک میان‌وعدهٔ مغذی دیگر (مثل ماست و مغزها) به عصر اضافه کن.</p>' +
+          '<div class="tl">' + MEAL_PLAN.map((m, i) => '<div class="mile fx-in" style="animation-delay:' + (i * 90) + 'ms"><div class="wk">' + esc(m[0]) + '</div><div style="flex:1"><b>' + esc(m[1]) + '</b><div>' + esc(m[2]) + '</div><div class="small muted">' + esc(m[3]) + '</div></div></div>').join("") + '</div>' +
+          '<h3 style="margin-top:14px">چرخش هفتگی وعدهٔ اصلی</h3><ul class="tight">' +
+          '<li>ماهی کم‌جیوه: ۲ روز در هفته (قزل‌آلا، سالمون، ساردین)</li>' +
+          '<li>حبوبات: ۳ تا ۴ روز (عدسی، خوراک لوبیا، عدس‌پلو، آش)</li>' +
+          '<li>مرغ: ۲ تا ۳ روز · گوشت قرمز کم‌چرب: ۱ تا ۲ روز</li>' +
+          '<li>شام‌های سبکِ تخم‌مرغی (املت اسفناج، کوکو سبزی): ۱ تا ۲ شب</li></ul>' +
+          '<h3>تعویض‌های ساده</h3><ul class="tight">' +
+          '<li>برنج سفید ← نیمی برنج + نیمی عدس یا لوبیا (فیبر و فولات بیشتر، قند آرام‌تر)</li>' +
+          '<li>نوشابه و آب‌میوهٔ صنعتی ← آب، دوغ کم‌نمک یا آب با لیمو و نعناع</li>' +
+          '<li>شیرینی و برشتوک ← خرما و گردو؛ اگر شیرینی خوردی، کم و بعد از غذا باشد تا قند خون آرام بماند</li></ul></div>' +
+
+          '<div class="card fx-in"><h2>سه قانون آرامِ قند خون</h2><ul class="tight">' +
+          '<li>در هر وعده، فیبر و پروتئین کنار کربوهیدرات باشد؛ نان و برنجِ تنها قند را تند بالا می‌برد.</li>' +
+          '<li>شیرینی‌ها بعد از غذا و در مقدار کم، نه با معدهٔ خالی.</li>' +
+          '<li>۱۰ تا ۱۵ دقیقه پیاده‌روی آرام بعد از ناهار و شام، ساده‌ترین کمک به قند خون و خواب است.</li></ul>' +
+          '<p class="small muted" style="margin:0">تست قند بارداری معمولاً هفتهٔ ۲۴ تا ۲۸ انجام می‌شود؛ زمان دقیقش را پزشکت تعیین می‌کند و در نقشهٔ راهِ بخش «راهنما» هم آمده است.</p></div>' +
+
+          '<div class="card"><h2>منابع این بخش</h2><ul class="tight">' +
+          FOOD_SOURCES.map((s) => '<li><a href="' + s[1] + '" target="_blank" rel="noopener">' + esc(s[0]) + '</a></li>').join("") + '</ul>' +
+          '<p class="small muted">این برنامه آموزش عمومی بر پایهٔ ACOG و مقالات روز است و جای برنامهٔ اختصاصی پزشک یا متخصص تغذیهٔ خودت را نمی‌گیرد؛ اگر پزشک رژیم خاصی داده، همان اولویت دارد.</p></div>';
+      }
+
       /* ================= Settings ================= */
       function renderSettings() {
         const el = $("#view-settings");
@@ -1060,7 +1183,7 @@
       }
 
       /* ================= Navigation & boot ================= */
-      const RENDER = { home: renderHome, log: renderLog, cal: renderCal, stats: renderStats, guide: renderGuide, settings: renderSettings };
+      const RENDER = { home: renderHome, log: renderLog, cal: renderCal, food: renderFood, stats: renderStats, guide: renderGuide, settings: renderSettings };
       function showView(name) {
         $$("#shell .view").forEach((v) => v.classList.remove("on"));
         $("#view-" + name).classList.add("on");
