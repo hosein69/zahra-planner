@@ -499,7 +499,7 @@
 
       /* ================= Storage (this phone only) ================= */
       const LS_KEY = "zahra-planner-v1";
-      let DB = { profile: null, logs: {}, events: [], supplements: ["اسید فولیک", "آهن", "ویتامین D", "امگا ۳"] };
+      let DB = { profile: null, logs: {}, events: [], supplements: ["اسید فولیک", "آهن", "ویتامین D", "امگا ۳"], snackAlarm: { on: true, time: "21:30" }, snackDone: null };
       try { const raw = localStorage.getItem(LS_KEY); if (raw) { const p = JSON.parse(raw); if (p && typeof p === "object") DB = Object.assign(DB, p); } } catch (e) {}
       function save() { DB._ts = Date.now(); try { localStorage.setItem(LS_KEY, JSON.stringify(DB)); } catch (e) {} try { localStorage.removeItem(DRAFT_KEY); } catch (e) {} scheduleCloudPush(); }
       function pregInfo(onIso) {
@@ -634,6 +634,8 @@
           '<div class="head-row" style="margin-bottom:12px"><div><h1 style="font-size:1.4rem">سلام زهرا جان</h1><div class="muted small">' + fmtJ(today, true) + '</div></div>' +
           '<button type="button" class="icon-btn" id="home-settings" aria-label="تنظیمات">⚙</button></div>' +
 
+          (snackDue() ? snackBannerHTML() : "") +
+
           tipCardHTML() +
 
           '<div class="card">' +
@@ -670,6 +672,7 @@
             '<div class="ev-item"><span class="ev-kind">' + KIND_LABEL[e.kind] + '</span><div><b>' + esc(e.title) + '</b><div class="small muted">' + fmtJ(e.date, true) + (e.time ? ' · ساعت ' + faNum(e.time) : '') + '</div></div></div>').join("") + '</div>' : "") +
 
           '<p class="small muted" style="text-align:center">اندازه‌ها میانگین‌های آموزشی‌اند (ACOG و NHS)؛ هر بچه با ریتم خودش رشد می‌کند. این پلنر جای پزشک تو را نمی‌گیرد.</p>';
+        snackBindBanner(el);
         $("#home-settings").addEventListener("click", () => showView("settings"));
         $("#home-goto-log").addEventListener("click", () => showView("log"));
         $("#wk-prev").addEventListener("click", () => { viewWeek = Math.max(1, viewWeek - 1); renderHome(); });
@@ -1029,7 +1032,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.07.1';
+      const APP_VERSION = '2026.12.07.2';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1207,6 +1210,66 @@
           '<p class="small muted" style="margin-bottom:0">در ویزیت بعدی بگو تهوعت شب‌ها بدتر شده؛ با سابقهٔ دیابت خانوادگی، پزشک بهتر می‌داند قندت را زودتر چک کند یا نه.</p></div>';
       }
 
+
+      /* ================= Bedtime-snack alarm (in-planner) ================= */
+      let snackSnoozeUntil = 0, snackRangDay = null, snackAudio = null;
+      function snackCfg() {
+        const c = DB.snackAlarm || {};
+        return { on: c.on !== false, time: (typeof c.time === "string" && /^\d{2}:\d{2}$/.test(c.time)) ? c.time : "21:30" };
+      }
+      function snackDue() {
+        const c = snackCfg();
+        if (!c.on) return false;
+        if (DB.snackDone === todayIso()) return false;
+        const now = new Date();
+        const mins = now.getHours() * 60 + now.getMinutes();
+        const parts = c.time.split(":").map(Number);
+        return mins >= parts[0] * 60 + parts[1] && Date.now() >= snackSnoozeUntil;
+      }
+      function snackBannerHTML() {
+        return '<div class="card" id="snack-banner" style="border:1.5px solid var(--accent);background:linear-gradient(135deg,var(--surface),var(--surface2))">' +
+          '<div class="small" style="color:var(--accent-deep);font-weight:900">🌙 وقت خوراکی قبل خوابه</div>' +
+          '<p style="margin:6px 0 10px">چند لقمه ماست یا یک تکه نان جو با پنیر، با چای زنجبیل؛ معدهٔ خالی تهوعِ شب را بدتر می‌کند.</p>' +
+          '<div class="row2"><button type="button" class="btn" id="snack-done">خوردم ✓</button>' +
+          '<button type="button" class="btn ghost" id="snack-snooze">۱۵ دقیقه بعد</button></div></div>';
+      }
+      function snackBindBanner(root) {
+        const done = root.querySelector("#snack-done"), sn = root.querySelector("#snack-snooze");
+        if (done) done.addEventListener("click", () => { DB.snackDone = todayIso(); save(); const b = root.querySelector("#snack-banner"); if (b) b.remove(); toast("نوش جان 🌙"); });
+        if (sn) sn.addEventListener("click", () => { snackSnoozeUntil = Date.now() + 15 * 60000; const b = root.querySelector("#snack-banner"); if (b) b.remove(); });
+      }
+      function snackUnlockAudio() {
+        try {
+          if (!snackAudio) snackAudio = new (window.AudioContext || window.webkitAudioContext)();
+          if (snackAudio.state === "suspended") snackAudio.resume();
+        } catch (e) {}
+      }
+      function snackChime() {
+        try {
+          snackUnlockAudio();
+          if (!snackAudio) return;
+          [880, 659.25].forEach((f, i) => {
+            const o = snackAudio.createOscillator(), g = snackAudio.createGain();
+            o.type = "sine"; o.frequency.value = f;
+            g.gain.setValueAtTime(0.0001, snackAudio.currentTime + i * 0.45);
+            g.gain.exponentialRampToValueAtTime(0.12, snackAudio.currentTime + i * 0.45 + 0.08);
+            g.gain.exponentialRampToValueAtTime(0.0001, snackAudio.currentTime + i * 0.45 + 0.5);
+            o.connect(g); g.connect(snackAudio.destination);
+            o.start(snackAudio.currentTime + i * 0.45); o.stop(snackAudio.currentTime + i * 0.45 + 0.55);
+          });
+        } catch (e) {}
+      }
+      function snackCheck() {
+        if (!snackDue()) return;
+        const today = todayIso();
+        if (snackRangDay !== today) { snackRangDay = today; snackChime(); try { toast("وقت خوراکی قبل خوابه 🌙"); } catch (e) {} }
+        const home = document.querySelector("#view-home.on");
+        if (home && !home.querySelector("#snack-banner")) {
+          home.insertAdjacentHTML("afterbegin", snackBannerHTML());
+          snackBindBanner(home);
+        }
+      }
+
       /* ================= Guide ================= */
       function renderGuide() {
         const el = $("#view-guide");
@@ -1355,6 +1418,12 @@
           DB.supplements.map((s, i) => '<div class="head-row" style="padding:8px 0;border-bottom:1px dashed var(--line)"><span>' + esc(s) + '</span><button type="button" class="btn line sm" data-suppdel="' + i + '">حذف</button></div>').join("") +
           '<label class="f">مکمل تازه</label><div class="head-row"><input type="text" id="supp-new" placeholder="نام مکمل" style="flex:1" /><button type="button" class="btn sm" id="supp-add">افزودن</button></div></div>' +
 
+          '<div class="card"><h2>🌙 یادآور خوراکی قبل خواب</h2>' +
+          '<p class="muted small" style="margin-top:0">سر ساعتِ تعیین‌شده، وقتی پلنر باز باشد، با یک صدای ملایم و یک کارت یادآوری می‌کند که خوراکی کوچکِ قبل خواب را بخوری: چند لقمه ماست یا نان جو با پنیر، با چای زنجبیل. اگر پلنر بسته باشد، با بازکردنش کارت را می‌بینی؛ برای آلارمِ حتمی، از ساعت گوشی هم استفاده کن.</p>' +
+          '<div class="row2"><div><label class="f">ساعت یادآوری</label><input type="time" id="sn-time" value="' + snackCfg().time + '" /></div>' +
+          '<div><label class="f">وضعیت</label><select id="sn-on"><option value="1"' + (snackCfg().on ? " selected" : "") + '>روشن</option><option value="0"' + (snackCfg().on ? "" : " selected") + '>خاموش</option></select></div></div>' +
+          '<button type="button" class="btn block" id="sn-save" style="margin-top:12px">ذخیرهٔ یادآور</button></div>' +
+
           '<div class="card"><h2>ذخیرهٔ ابری — گیت‌هاب خصوصی تو</h2>' +
           '<p class="muted small" style="margin-top:0">با اتصال این بخش، اطلاعات پلنر (تاریخ شروع، ثبت‌های روزانه و رویدادها) در یک ریپوی <b>خصوصی</b> در گیت‌هاب خودت (hosein69) ذخیره و بین گوشی‌ها همگام می‌شود؛ روی گوشی تازه کافی است همین توکن را وارد کنی تا همه‌چیز برگردد و دیگر از اول اطلاعات نخواهد. توکن فقط روی همین گوشی می‌ماند.</p>' +
           '<label class="f">توکن دسترسی گیت‌هاب (Fine-grained)</label><input type="password" id="cl-token" placeholder="github_pat_…" autocomplete="off" />' +
@@ -1381,6 +1450,11 @@
         $("#supp-add").addEventListener("click", () => {
           const v = $("#supp-new").value.trim(); if (!v) return;
           DB.supplements.push(v); save(); renderSettings(); toast("افزوده شد");
+        });
+        $("#sn-save").addEventListener("click", () => {
+          const t = $("#sn-time").value || "21:30";
+          DB.snackAlarm = { on: $("#sn-on").value === "1", time: t };
+          DB.snackDone = null; save(); toast("یادآور ذخیره شد");
         });
         $("#exp").addEventListener("click", () => {
           const blob = new Blob([JSON.stringify(DB, null, 2)], { type: "application/json" });
@@ -1498,6 +1572,9 @@
         $("#w-left").textContent = info.daysLeft >= 0 ? faNum(info.daysLeft) + " روز تا دیدار کوچولو" : "موعد رسیده است";
       }
       function boot() {
+        document.addEventListener("pointerdown", snackUnlockAudio, { once: true });
+        setInterval(snackCheck, 30000);
+        setTimeout(snackCheck, 5000);
         $$(".tabbar button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.tab)));
         renderWidget();
         if (document.documentElement.dataset.hatchView === "widget") return;
