@@ -1029,7 +1029,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.06.4';
+      const APP_VERSION = '2026.12.07.1';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1187,12 +1187,33 @@
         $('#bkDots').addEventListener('click', (e) => { const d = e.target.closest('[data-bkdot]'); if (!d) return; bkStopSpeak(); const i = Number(d.getAttribute('data-bkdot')); const dir = i > bkIdx ? 'n' : 'p'; bkIdx = i; bkRender(dir); });
       }
 
+
+      /* ================= Nighttime nausea card (Guide) ================= */
+      function nauseaHTML() {
+        return '<div class="card" style="border-color:#E7DFC9;background:linear-gradient(160deg,#FFFDF7,#FBF4E4)">' +
+          '<video src="motion-nausea-night.mp4" controls playsinline preload="metadata" style="width:100%;border-radius:12px;margin-bottom:10px"></video>' +
+          '<h2 style="margin-top:0">🌙 امشب؛ اگر تهوع شبانه آمد</h2>' +
+          '<p class="muted" style="margin-top:0">شب‌ها معده ساعت‌ها خالی می‌ماند و تهوع بدتر می‌شود؛ این چند قدمِ کوچک برای همان لحظه‌هاست. آرام و یکی‌یکی.</p>' +
+          '<h3>قبل از خواب</h3><ul class="tight">' +
+          '<li>یک خوراکی کوچک و پروتئینی: چند لقمه ماست، یا یک تکه نان جو با پنیر — معدهٔ کاملاً خالی تهوع را بدتر می‌کند.</li>' +
+          '<li>چای زنجبیل یا چند برش زنجبیل تازه؛ آب را کم‌کم بنوش، نه یک‌جا.</li>' +
+          '<li>شامِ چرب، تند و سنگین نه — و شام را زودتر بخور.</li></ul>' +
+          '<h3>موقع خوابیدن</h3><ul class="tight">' +
+          '<li>سر را کمی بالاتر بگذار و به پهلوی چپ بخواب؛ برگشت اسید کمتر می‌شود.</li>' +
+          '<li>کنار تخت یک لیوان آب و چند لقمه ماست یا نان جو بگذار؛ اگر نیمه‌شب بیدار شدی و تهوع آمد، اول یک لقمهٔ کوچک بخور، بعد دوباره بخواب.</li></ul>' +
+          '<h3>کی به پزشک زنگ بزنم؟</h3><ul class="tight">' +
+          '<li>استفراغی که نگذارد آب و غذا بماند</li>' +
+          '<li>کم‌شدن ادرار، سرگیجه و ضعف شدید، کم‌شدن وزن، یا خون در استفراغ</li></ul>' +
+          '<p class="small muted" style="margin-bottom:0">در ویزیت بعدی بگو تهوعت شب‌ها بدتر شده؛ با سابقهٔ دیابت خانوادگی، پزشک بهتر می‌داند قندت را زودتر چک کند یا نه.</p></div>';
+      }
+
       /* ================= Guide ================= */
       function renderGuide() {
         const el = $("#view-guide");
         el.innerHTML =
           '<h1 style="font-size:1.35rem;margin-bottom:12px">راهنمای بارداری سالم</h1>' +
           bookHTML() +
+          nauseaHTML() +
           '<div class="card" id="install-card-guide">' + installCardHTML() + '</div>' +
 
           '<div class="warn-card"><h2>علائم هشدار — بی‌درنگ با پزشک یا اورژانس تماس بگیر</h2><ul class="tight">' +
