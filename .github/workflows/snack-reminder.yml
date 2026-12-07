@@ -1,0 +1,15 @@
+name: snack-reminder
+on:
+  schedule:
+    - cron: "0 18 * * *"
+  workflow_dispatch:
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Send bedtime-snack reminder
+        run: |
+          curl -s -X POST "https://ntfy.sh/${{ secrets.NTFY_TOPIC }}" \
+            -H "Title: خوراکی قبل خواب 🌙" \
+            -H "Tags: crescent_moon" \
+            -d "چند لقمه ماست یا یک تکه نان جو با پنیر، با چای زنجبیل؛ معدهٔ خالی تهوعِ شب را بدتر می‌کند."
