@@ -263,7 +263,10 @@
       .bk-dot.on { background: #FF6F23; transform: scale(1.25); }
       .bk-tools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
     </style>
-  </head>
+      <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#0E0F13">
+    <link rel="apple-touch-icon" href="icon-192.png">
+</head>
   <body>
     <!-- ===== Widget (glanceable) ===== -->
     <section id="widget-view" aria-label="ویجت پلنر بارداری زهرا">
@@ -1064,7 +1067,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.07.3';
+      const APP_VERSION = '2026.12.07.4';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1102,8 +1105,9 @@
         } catch (e) {}
       }
       setTimeout(checkAppUpdate, 3000);
-      setInterval(checkAppUpdate, 600000);
+      setInterval(checkAppUpdate, 60000);
       document.addEventListener('visibilitychange', () => { if (!document.hidden) checkAppUpdate(); });
+      window.addEventListener('focus', () => { checkAppUpdate(); });
 
       /* ================= Flip book + narrator (Guide) ================= */
       let bkIdx = 0, bkAuto = false, bkSpeaking = false;
@@ -1615,6 +1619,7 @@
         setInterval(snackCheck, 30000);
         setTimeout(snackCheck, 5000);
         $$(".tabbar button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.tab)));
+        if ("serviceWorker" in navigator) { try { navigator.serviceWorker.register("sw.js"); } catch (e) {} }
         const lm = document.querySelector("#lala-modal");
         if (lm) { const c = lm.querySelector("#lala-close"); if (c) c.addEventListener("click", hideLala); lm.addEventListener("click", (e) => { if (e.target === lm) hideLala(); }); }
         renderWidget();
