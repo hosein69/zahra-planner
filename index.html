@@ -174,6 +174,10 @@
         font-weight: 700; opacity: 0; pointer-events: none; transition: .3s; z-index: 99; white-space: nowrap;
       }
       .toast.show { opacity: 1; transform: translateX(50%) translateY(0); }
+      .lala-modal { position: fixed; inset: 0; background: rgba(10,10,20,.5); display: flex; align-items: center; justify-content: center; z-index: 120; padding: 16px; }
+      .lala-modal.hidden { display: none; }
+      .lala-card { background: var(--surface); border-radius: 20px; max-width: 520px; width: 100%; max-height: 86vh; overflow: auto; padding: 20px; border: 1.5px solid var(--accent); box-shadow: 0 12px 40px rgba(0,0,0,.25); }
+      .lala-lyrics { line-height: 2; text-align: center; margin: 0 0 14px; }
       .warn-card { background: var(--warn-bg); border: 1px solid var(--warn); border-radius: 20px; padding: 18px; margin-bottom: 14px; }
       .warn-card h2 { color: var(--warn); }
       ul.tight { margin: 6px 0; padding-inline-start: 20px; }
@@ -352,6 +356,17 @@
     </div>
     <div class="toast" id="toast" role="status"></div>
 
+
+    <div id="lala-modal" class="lala-modal hidden" role="dialog" aria-label="لالایی گنجشک لالا">
+      <div class="lala-card">
+        <div class="small" style="color:var(--accent-deep);font-weight:900">🎵 لالایی برای کوچولو</div>
+        <h2 style="margin:4px 0 2px">گنجشک لالا</h2>
+        <p class="small muted" style="margin:0 0 10px">تیتراژ «شب بخیر کوچولو» — شعر: مصطفی رحماندوست · آهنگ: محمود منتظم صدیقی</p>
+        <audio controls preload="none" src="audio/gonjeshk-lala.mp3" style="width:100%;margin-bottom:10px"></audio>
+        <p class="lala-lyrics">گنجشک لالا<br>سنجاب لالا<br>آمد دوباره مهتاب، لالا<br><br>لالا لالایی لالا لالایی… لالا لالایی لالا لالایی<br><br>گل زود خوابید، مثل همیشه<br>قورباغه ساکت، خوابیده بیشه<br><br>لالا لالایی لالا لالایی… لالا لالایی لالا لالایی<br><br>جنگل لا لالا<br>برکه لا لالا<br>شب بر همه خوش، تا صبح فردا<br><br>لالا لالایی لالا لالایی… لالا لالایی لالا لالایی</p>
+        <button type="button" class="btn block" id="lala-close">شب بخیر 🌙</button>
+      </div>
+    </div>
     <script>
       "use strict";
       /* ================= Data: week-by-week (ACOG/NHS averages, Hadlock) ================= */
@@ -618,6 +633,21 @@
           '<p style="margin:0">' + tip.x + '</p>' +
           '<p class="small muted" style="margin:8px 0 0">چرا؟ ' + tip.w + '</p></div>';
       }
+      function poemCardHTML() {
+        return '<div class="card" style="border:1.5px solid var(--accent);background:linear-gradient(135deg,var(--surface),var(--surface2))">' +
+          '<div class="small" style="color:var(--accent-deep);font-weight:900">🌸 برای زهرا</div>' +
+          '<p style="margin:8px 0 0;line-height:2">تو خندیدی و با آن خنده، در خانه بهار در راه است<br>بهارِ دیگری هم در دلِ تو، ای نگار، در راه است<br>' +
+          'دلم باغچه‌ای خاموش بود، خفته در برفِ سکوت<br>تو که آمدی، از چشمِ تو نورِ چشمه‌سار در راه است<br>' +
+          'از امشب در تنِ تو دو قلب می‌تپد، ای ماهِ من<br>یکی قلبِ تو و آن دیگری، سویِ قرار در راه است<br>' +
+          'دستت که می‌لغزد بر آن برآمدگیِ نرم و آرام<br>دلم می‌لرزد از شادی، که آن یار و دلدار در راه است<br>' +
+          'نه ماه و یک عمر، راهی‌ست شیرین پیشِ رویِ ما<br>که در پایانِ آن، خندهٔ کودکی خنده‌دار در راه است<br>' +
+          'اگر روزی بپرسد کودکِ ما قصهٔ آمدنش را<br>بگویم: قصه‌ات از عاشقیِ ما، سال‌هاست بسیار در راه است<br>' +
+          'هنوز نیامده، صدایِ خنده‌اش در گوشِ من پیچیده<br>موسیقیِ شیرینی چون زمزمهٔ آبشار در راه است<br>' +
+          'شب‌هایی که خوابت نمی‌برد و دلت تنگ می‌شود<br>سر بر شانه‌ام بگذار؛ پایانِ این انتظار در راه است<br>' +
+          'دعا کردم که سالم برسد این هدیهٔ آسمان<br>که با آمدنش، خانه‌مان باغی و گلزار در راه است<br>' +
+          'تو آغازِ تمامِ شعرهایِ منی، زهرایِ جان<br>با تو، قشنگ‌ترین صفحهٔ این روزگار در راه است</p>' +
+          '<p class="small muted" style="margin:10px 0 0">شعری از حسین، برای زهرا — به حال‌وهوای حمید مصدق</p></div>';
+      }
       function renderHome() {
         const el = $("#view-home");
         const today = todayIso();
@@ -637,6 +667,8 @@
           (snackDue() ? snackBannerHTML() : "") +
 
           tipCardHTML() +
+
+          poemCardHTML() +
 
           '<div class="card">' +
             '<div class="hero-img" role="img" aria-label="نقاشی شماتیک جنین در رحم در مرحلهٔ ' + faNum(w.stage) + ' رشد">' + fetusSVG(w.stage) + '</div>' +
@@ -1032,7 +1064,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.07.2';
+      const APP_VERSION = '2026.12.07.3';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1561,6 +1593,7 @@
         $("#view-setup").classList.remove("on");
         $("#shell").classList.remove("hidden");
         showView((function () { try { return sessionStorage.getItem('zp-tab'); } catch (e) { return null; } })() || "home");
+        setTimeout(maybeShowLala, 800);
       }
       function renderWidget() {
         const info = pregInfo(todayIso());
@@ -1571,11 +1604,19 @@
         $("#w-size").textContent = "به‌اندازهٔ " + w.size + " · " + fmtLen(w.len) + " · " + fmtWeight(w.wt);
         $("#w-left").textContent = info.daysLeft >= 0 ? faNum(info.daysLeft) + " روز تا دیدار کوچولو" : "موعد رسیده است";
       }
+      /* ================= Gonjeshk Lala popup ================= */
+      const LALA_FLAG = "zp-lala-v3";
+      function showLala() { const m = document.querySelector("#lala-modal"); if (m) m.classList.remove("hidden"); }
+      function hideLala() { const m = document.querySelector("#lala-modal"); if (m) m.classList.add("hidden"); try { localStorage.setItem(LALA_FLAG, "1"); } catch (e) {} }
+      function maybeShowLala() { try { if (localStorage.getItem(LALA_FLAG)) return; } catch (e) {} showLala(); }
+
       function boot() {
         document.addEventListener("pointerdown", snackUnlockAudio, { once: true });
         setInterval(snackCheck, 30000);
         setTimeout(snackCheck, 5000);
         $$(".tabbar button").forEach((b) => b.addEventListener("click", () => showView(b.dataset.tab)));
+        const lm = document.querySelector("#lala-modal");
+        if (lm) { const c = lm.querySelector("#lala-close"); if (c) c.addEventListener("click", hideLala); lm.addEventListener("click", (e) => { if (e.target === lm) hideLala(); }); }
         renderWidget();
         if (document.documentElement.dataset.hatchView === "widget") return;
         const decide = () => { if (DB.profile) enterApp(); else { $("#view-setup").classList.add("on"); initSetup(); } };
