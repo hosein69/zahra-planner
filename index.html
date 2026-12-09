@@ -1086,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.19';
+      const APP_VERSION = '2026.12.09.20';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1857,7 +1857,7 @@
         const lips = add(new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16, Math.PI), lipM), 0, 1.508, 0.112);
         faceMeshes.push(lips);
         lips.rotation.set(0.15, 0, Math.PI);
-        new THREE.TextureLoader().load('zahra-face.jpg?v=2026.12.09.17', function (tex) {
+        new THREE.TextureLoader().load('zahra-face.jpg?v=2026.12.09.20', function (tex) {
           tex.colorSpace = THREE.SRGBColorSpace;
           headMat.map = tex; headMat.color.set(0xFFFFFF); headMat.needsUpdate = true;
           faceMeshes.forEach(function (m) { m.visible = false; });
