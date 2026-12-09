@@ -1086,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.18';
+      const APP_VERSION = '2026.12.09.19';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1815,9 +1815,9 @@
         const headMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.6 });
         const faceMeshes = [], glassMeshes = [];
         const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), headMat), 0, 1.56, 0);
-        const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.108, 48, 32), hairM), 0, 1.62, -0.04);
-        hair.scale.set(1, 0.8, 1); hair.rotation.x = 0.3;
-        add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), hairM), 0, 1.66, -0.115);
+        const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.10, 48, 32), hairM), 0, 1.66, -0.05);
+        hair.scale.set(1, 0.65, 1); hair.rotation.x = 0.45;
+        add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 20, 16), hairM), 0, 1.70, -0.12);
         const glassM = ftMat(0x7A2E0E, { rough: 0.35 });
         [-1, 1].forEach(function (s) {
           const ring = add(new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.006, 10, 24), glassM), s * 0.052, 1.565, 0.112);
@@ -1963,14 +1963,14 @@
           } else if (pointers.size === 2) {
             const p = Array.from(pointers.values());
             const d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
-            if (pinchD > 0) orbit.tR = Math.max(0.7, Math.min(6, orbit.tR * (pinchD / d)));
+            if (pinchD > 0) orbit.tR = Math.max(0.5, Math.min(6, orbit.tR * (pinchD / d)));
             pinchD = d;
           }
         });
         function endPointer(e) { pointers.delete(e.pointerId); pinchD = 0; }
         el.addEventListener('pointerup', endPointer);
         el.addEventListener('pointercancel', endPointer);
-        el.addEventListener('wheel', function (e) { e.preventDefault(); ftDirty = true; orbit.tR = Math.max(0.7, Math.min(6, orbit.tR * (1 + e.deltaY * 0.001))); }, { passive: false });
+        el.addEventListener('wheel', function (e) { e.preventDefault(); ftDirty = true; orbit.tR = Math.max(0.5, Math.min(6, orbit.tR * (1 + e.deltaY * 0.001))); }, { passive: false });
         function resize() {
           const w = wrap.clientWidth || 320, h = wrap.clientHeight || 470;
           renderer.setSize(w, h, false);
@@ -2125,7 +2125,7 @@
         if (name === 'side') { o.tTheta = Math.PI / 2; o.tPhi = 1.22; o.tR = only ? 0.9 : 3.6; o.tY = only ? 0.99 : 1.02; }
         if (name === 'back') { o.tTheta = Math.PI; o.tPhi = 1.22; o.tR = only ? 0.9 : 3.6; o.tY = only ? 0.99 : 1.02; }
         if (name === 'belly') { o.tTheta = 0.15; o.tPhi = 1.35; o.tR = only ? 0.9 : 1.7; o.tY = only ? 0.99 : 0.95; }
-        if (name === 'face') { o.tTheta = 0; o.tPhi = 1.35; o.tR = 0.7; o.tY = 1.56; }
+        if (name === 'face') { o.tTheta = 0; o.tPhi = 1.35; o.tR = 0.55; o.tY = 1.56; }
       }
       function bindFetusUI() {
         const sl = document.querySelector('#ft-month');
