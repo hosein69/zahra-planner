@@ -1084,7 +1084,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.12';
+      const APP_VERSION = '2026.12.09.13';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1618,14 +1618,45 @@
         'کوچولو برای چرخیدن جا کم دارد؛ تکان‌ها قوی اما کمتر می‌شوند.',
         'آمادهٔ دیدار؛ کوچولو سرش را پایین آورده است.'
       ];
+      const FT_MONTH_HR = [152, 158, 155, 150, 145, 142, 138, 135, 132];
       let ftTarget = 5, ftCur = 5, ftSpin = false, ftTimer = null, ftDirty = true;
       let ft = null;
+      let ftHeartOn = true, ftKickT = -1, ftNextKick = 5, ftLastKick = 'هنوز نه';
       function ftCanvasTexture(draw, w, h) {
         const c = document.createElement('canvas'); c.width = w; c.height = h;
         draw(c.getContext('2d'), w, h);
         const t = new THREE.CanvasTexture(c);
         t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        t.colorSpace = THREE.SRGBColorSpace;
         return t;
+      }
+      function ftSkinTexture() {
+        return ftCanvasTexture(function (g, w, h) {
+          g.fillStyle = '#E8B48C'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 260; i++) {
+            const x = Math.random() * w, y = Math.random() * h, r = 4 + Math.random() * 18;
+            g.fillStyle = Math.random() < 0.5 ? 'rgba(255,214,178,0.10)' : 'rgba(190,120,70,0.08)';
+            g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+          }
+          g.fillStyle = 'rgba(160,90,50,0.10)';
+          for (let i = 0; i < 40; i++) { const x = Math.random() * w, y = Math.random() * h; g.beginPath(); g.arc(x, y, 1, 0, 7); g.fill(); }
+        }, 256, 256);
+      }
+      function ftFetusSkinTexture() {
+        return ftCanvasTexture(function (g, w, h) {
+          g.fillStyle = '#E0786A'; g.fillRect(0, 0, w, h);
+          for (let i = 0; i < 220; i++) {
+            const x = Math.random() * w, y = Math.random() * h, r = 3 + Math.random() * 14;
+            g.fillStyle = Math.random() < 0.5 ? 'rgba(255,170,140,0.16)' : 'rgba(150,40,30,0.12)';
+            g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+          }
+          g.strokeStyle = 'rgba(140,30,35,0.20)'; g.lineWidth = 1;
+          for (let i = 0; i < 14; i++) {
+            g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y);
+            for (let j = 0; j < 4; j++) { x += (Math.random() - 0.5) * 30; y += (Math.random() - 0.5) * 30; g.lineTo(x, y); }
+            g.stroke();
+          }
+        }, 256, 256);
       }
       function ftStripesTexture() {
         return ftCanvasTexture(function (g, w, h) {
@@ -1660,15 +1691,23 @@
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
         wrap.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
         scene.background = new THREE.Color(0xF8E9D2);
+        scene.fog = new THREE.Fog(0xF8E9D2, 7, 12);
         const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
         scene.add(new THREE.HemisphereLight(0xFFF6E8, 0xC9A67E, 0.95));
-        const key = new THREE.DirectionalLight(0xFFFFFF, 1.5);
+        const key = new THREE.DirectionalLight(0xFFF2DD, 1.7);
         key.position.set(2.5, 4.5, 3); key.castShadow = true;
-        key.shadow.mapSize.set(512, 512);
+        key.shadow.mapSize.set(1024, 1024);
+        key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 3; key.shadow.camera.bottom = -1;
+        key.shadow.bias = -0.0005;
         scene.add(key);
+        const fill = new THREE.DirectionalLight(0xDCE8FF, 0.45);
+        fill.position.set(-2.5, 1.5, 2.5); scene.add(fill);
         const rim = new THREE.DirectionalLight(0xFFD9A0, 0.55);
         rim.position.set(-3, 2.5, -2.5); scene.add(rim);
         const ground = new THREE.Mesh(new THREE.CircleGeometry(2.4, 48), new THREE.ShadowMaterial({ opacity: 0.16 }));
@@ -1676,32 +1715,102 @@
         const disc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 48), new THREE.MeshStandardMaterial({ color: 0xEAD9B8, roughness: 1 }));
         disc.rotation.x = -Math.PI / 2; disc.position.y = -0.002; disc.receiveShadow = true; scene.add(disc);
 
-        const skin = new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.6 });
+        const skinTex = ftSkinTexture();
+        const skin = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xFFD9B0), sheenRoughness: 0.6 });
         const hairM = ftMat(0x2B2118, { rough: 0.5 });
         const topM = new THREE.MeshStandardMaterial({ map: ftStripesTexture(), roughness: 0.7, transparent: true, opacity: 0.55 });
         const skirtM = new THREE.MeshStandardMaterial({ map: ftFloralTexture(), roughness: 0.75, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
         const zahra = new THREE.Group();
         function add(mesh, x, y, z) { mesh.position.set(x, y, z); mesh.castShadow = true; zahra.add(mesh); return mesh; }
-        [-0.09, 0.09].forEach(function (x) {
-          add(new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.06, 0.52, 20), skin), x, 0.26, 0);
-          const foot = add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.2), skin), x, 0.025, 0.05);
-          foot.castShadow = true;
+        [-1, 1].forEach(function (s) {
+          const x = s * 0.09;
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.068, 0.4, 20), skin), x, 0.65, 0);
+          add(new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 12), skin), x, 0.46, 0);
+          add(new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.044, 0.4, 18), skin), x, 0.25, 0.01);
+          add(new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.05, 0.22), skin), x, 0.028, 0.055);
+          add(new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 10), skin), x, 0.028, 0.16).scale.set(1, 0.7, 1);
         });
-        const skirt = add(new THREE.Mesh(new THREE.CylinderGeometry(0.185, 0.32, 0.55, 32, 1, true), skirtM), 0, 0.72, 0);
-        const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.185, 0.42, 32), topM), 0, 1.17, 0);
-        const bellyMat = ftMat(0xE8B48C, { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-        const belly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), bellyMat), 0, 0.99, 0.03);
+        const pelvis = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), skin), 0, 0.88, 0);
+        pelvis.scale.set(0.2, 0.13, 0.145);
+        const chest = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), skin), 0, 1.24, 0.01);
+        chest.scale.set(0.165, 0.19, 0.125);
+        const breasts = [];
+        [-1, 1].forEach(function (s) {
+          const b = add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 18, 14), skin), s * 0.072, 1.29, 0.115);
+          b.scale.set(1, 0.92, 0.72); breasts.push(b);
+        });
+        const skirtGeo = new THREE.CylinderGeometry(0.2, 0.34, 0.58, 48, 4, true);
+        (function () {
+          const p = skirtGeo.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            const x = p.getX(i), z = p.getZ(i), a = Math.atan2(z, x);
+            const r = Math.hypot(x, z) * (1 + 0.035 * Math.sin(a * 10));
+            p.setX(i, Math.cos(a) * r); p.setZ(i, Math.sin(a) * r);
+          }
+          skirtGeo.computeVertexNormals();
+        })();
+        const skirt = add(new THREE.Mesh(skirtGeo, skirtM), 0, 0.72, 0);
+        add(new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.018, 10, 32), ftMat(0x5B6FB8, { rough: 0.7 })), 0, 0.99, 0).rotation.x = Math.PI / 2;
+        const topGeo = new THREE.CylinderGeometry(0.168, 0.2, 0.46, 32, 6, true);
+        (function () {
+          const p = topGeo.attributes.position;
+          for (let i = 0; i < p.count; i++) {
+            const y = p.getY(i), z = p.getZ(i);
+            if (y < -0.05 && z > 0) p.setZ(i, z + 0.045 * Math.max(0, 1 + y / 0.23));
+          }
+          topGeo.computeVertexNormals();
+        })();
+        const top = add(new THREE.Mesh(topGeo, topM), 0, 1.17, 0);
+        const bellyMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xFFD9B0), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+        const belly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), bellyMat), 0, 0.99, 0.03);
+        const lowerBelly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), bellyMat), 0, 0.9, 0.03);
+        lowerBelly.scale.set(0.06, 0.06, 0.055);
+        lowerBelly.renderOrder = 3;
+        const navel = add(new THREE.Mesh(new THREE.TorusGeometry(0.011, 0.0035, 8, 16), ftMat(0x8A4A2A, { rough: 0.7 })), 0, 0.99, 0.2);
+        navel.rotation.x = 0.15;
+        const lineaMat = new THREE.MeshBasicMaterial({ color: 0x7A3A22, transparent: true, opacity: 0 });
+        const lineaPts = [];
+        for (let i = 0; i <= 12; i++) { const tt = i / 12; lineaPts.push(new THREE.Vector3(0, 0.86 + 0.28 * tt, 0.03 + 0.16 * Math.sin(tt * Math.PI * 0.5))); }
+        const linea = add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(lineaPts), 24, 0.0025, 6), lineaMat), 0, 0, 0);
+        linea.castShadow = false; linea.renderOrder = 4;
         const wombMat = ftMat(0xFF9FB0, { transparent: true, opacity: 0.42, depthWrite: false });
         const womb = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), wombMat);
         womb.position.set(0, 0.99, 0.03); womb.castShadow = false; scene.add(womb);
+        const fluidMat = new THREE.MeshPhysicalMaterial({ color: 0xBFE3E8, roughness: 0.12, clearcoat: 0.7, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide });
+        const fluid = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), fluidMat);
+        fluid.position.set(0, 0.99, 0.03); fluid.castShadow = false; fluid.renderOrder = 2; scene.add(fluid);
+        const fluidPts = [];
+        for (let i = 0; i < 42; i++) {
+          const a = Math.random() * Math.PI * 2, r = Math.random() * 0.11, y = (Math.random() - 0.5) * 0.26;
+          fluidPts.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r * 0.8));
+        }
+        const fluidDots = new THREE.Points(new THREE.BufferGeometry().setFromPoints(fluidPts), new THREE.PointsMaterial({ color: 0xFFFFFF, size: 0.009, transparent: true, opacity: 0.55, sizeAttenuation: true }));
+        fluidDots.position.set(0, 0.99, 0.03); scene.add(fluidDots);
         belly.renderOrder = 3; womb.renderOrder = 2;
+        const armGroups = {};
         [-1, 1].forEach(function (s) {
-          const arm = add(new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.038, 0.5, 16), skin), s * 0.24, 1.12, 0.01);
-          arm.rotation.z = -s * 0.3;
-          add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), skin), s * 0.22, 0.9, 0.05);
+          const keyName = s < 0 ? 'L' : 'R';
+          const shoulder = new THREE.Group(); shoulder.position.set(s * 0.235, 1.33, 0.01); zahra.add(shoulder);
+          const upper = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.24, 6, 14), skin);
+          upper.position.y = -0.15; upper.castShadow = true; shoulder.add(upper);
+          const elbow = new THREE.Group(); elbow.position.y = -0.32; shoulder.add(elbow);
+          const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.2, 6, 14), skin);
+          fore.position.y = -0.13; fore.castShadow = true; elbow.add(fore);
+          const hand = new THREE.Group(); hand.position.y = -0.29; elbow.add(hand);
+          const palm = new THREE.Mesh(new THREE.SphereGeometry(0.042, 14, 10), skin);
+          palm.scale.set(1, 1.25, 0.55); palm.castShadow = true; hand.add(palm);
+          for (let f = 0; f < 4; f++) {
+            const finger = new THREE.Mesh(new THREE.CapsuleGeometry(0.0075, 0.035, 4, 8), skin);
+            finger.position.set(-0.024 + f * 0.016, -0.055, 0.01); finger.rotation.x = 0.35; hand.add(finger);
+          }
+          const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.008, 0.025, 4, 8), skin);
+          thumb.position.set(s * 0.045, -0.03, 0.02); thumb.rotation.z = s * 0.7; hand.add(thumb);
+          shoulder.rotation.set(-0.55, 0, s * 0.28);
+          elbow.rotation.x = -1.05;
+          armGroups[keyName] = { shoulder: shoulder, elbow: elbow, hand: hand };
         });
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 16), skin), 0, 1.42, 0);
-        const headMat = new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.4 });
+        const headMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.6 });
         const faceMeshes = [], glassMeshes = [];
         const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), headMat), 0, 1.56, 0);
         const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.108, 48, 32), hairM), 0, 1.62, -0.04);
@@ -1725,6 +1834,8 @@
         const lipM = ftMat(0xC25A6B, { rough: 0.5 });
         const browM = ftMat(0x2B2118, { rough: 0.6 });
         [-1, 1].forEach(function (s) {
+          const ear = add(new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), skin), s * 0.104, 1.56, -0.005);
+          ear.scale.set(0.45, 1, 0.8);
           const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 12), eyeWhite), s * 0.048, 1.575, 0.116);
           faceMeshes.push(eye);
           eye.scale.set(1, 1, 0.5);
@@ -1732,6 +1843,8 @@
           const brow = add(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.008), browM), s * 0.05, 1.605, 0.113);
           faceMeshes.push(brow);
           brow.rotation.z = -s * 0.12;
+          const lash = add(new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.004, 0.004), browM), s * 0.048, 1.598, 0.12);
+          faceMeshes.push(lash);
           const cheek = add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), ftMat(0xE87A7A, { transparent: true, opacity: 0.45 })), s * 0.078, 1.535, 0.115);
           faceMeshes.push(cheek);
           cheek.scale.set(1, 0.8, 0.5);
@@ -1751,21 +1864,29 @@
         });
         scene.add(zahra);
 
-        const fetusM = ftMat(0xE0786A, { rough: 0.45, emissive: 0xB04A3A, emissiveIntensity: 0.45, transparent: true, opacity: 0.97 });
+        const fetusM = new THREE.MeshPhysicalMaterial({ map: ftFetusSkinTexture(), roughness: 0.38, clearcoat: 0.55, clearcoatRoughness: 0.35, sheen: 0.6, sheenColor: new THREE.Color(0xFFD0B0), emissive: 0xB04A3A, emissiveIntensity: 0.22, transparent: true, opacity: 0.97 });
         const fetus = new THREE.Group();
         fetus.position.set(0, 0.99, 0.03);
         // Curled cocoon: one thick C-shaped body mass (the classic fetal ball),
         // head tucked into the opening at the lower right, limbs folded inside.
         const cocoon = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.045, 16, 32, 4.4), fetusM);
         cocoon.castShadow = true; fetus.add(cocoon);
+        const fHeadGroup = new THREE.Group(); fHeadGroup.position.set(0.095, -0.03, 0.01); fetus.add(fHeadGroup);
         const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 18), fetusM);
-        fHead.position.set(0.095, -0.03, 0.01); fHead.castShadow = true; fetus.add(fHead);
+        fHead.castShadow = true; fHeadGroup.add(fHead);
+        const fEyes = [];
         [-1, 1].forEach(function (s) {
           const fEye = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), ftMat(0x7A3226, { rough: 0.6 }));
-          fEye.scale.set(1.4, 0.7, 0.5); fEye.position.set(0.095 + s * 0.018, -0.018, 0.058); fetus.add(fEye);
+          fEye.scale.set(1.4, 0.7, 0.5); fEye.position.set(s * 0.018, 0.012, 0.048); fHeadGroup.add(fEye); fEyes.push(fEye);
+          const fEar = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), fetusM);
+          fEar.position.set(s * 0.048, 0, 0); fEar.scale.set(0.4, 1, 0.7); fHeadGroup.add(fEar);
         });
         const fNose = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), fetusM);
-        fNose.position.set(0.095, -0.032, 0.06); fetus.add(fNose);
+        fNose.position.set(0, -0.002, 0.05); fHeadGroup.add(fNose);
+        const fMouth = new THREE.Mesh(new THREE.TorusGeometry(0.008, 0.002, 8, 14, Math.PI), ftMat(0x8A2A2A, { rough: 0.5 }));
+        fMouth.position.set(0, -0.022, 0.046); fMouth.rotation.set(0.15, 0, Math.PI); fHeadGroup.add(fMouth);
+        const lanugo = new THREE.Mesh(new THREE.SphereGeometry(0.051, 20, 14), ftMat(0x4A2A1A, { rough: 0.9, transparent: true, opacity: 0.35 }));
+        lanugo.position.set(0, 0.008, -0.005); fHeadGroup.add(lanugo);
         [-1, 1].forEach(function (s) {
           const knee = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), fetusM);
           knee.scale.set(1, 0.8, 1.3); knee.position.set(s * 0.035, -0.06, 0.05); fetus.add(knee);
@@ -1773,6 +1894,10 @@
           hand.position.set(s * 0.03, -0.015, 0.055); fetus.add(hand);
           const foot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), fetusM);
           foot.position.set(s * 0.035, -0.078, 0.06); fetus.add(foot);
+          for (let tt = 0; tt < 3; tt++) {
+            const toe = new THREE.Mesh(new THREE.SphereGeometry(0.003, 8, 6), fetusM);
+            toe.position.set(s * 0.035 - 0.006 + tt * 0.006, -0.08, 0.072); fetus.add(toe);
+          }
         });
         const placentaM = ftMat(0x8E2F2F, { rough: 0.55, emissive: 0x4A1010, emissiveIntensity: 0.3 });
         const placenta = new THREE.Mesh(new THREE.SphereGeometry(0.042, 20, 14), placentaM);
@@ -1825,24 +1950,67 @@
         }
         window.addEventListener('resize', resize);
         function applyMonth(m) {
+          const t = (m - 1) / 8;
           const bs = ftBellyScale(m);
           belly.scale.set(0.185 * bs, 0.2 * bs, 0.165 * bs);
+          lowerBelly.scale.set(0.16 * bs, 0.15 * bs, 0.14 * bs);
+          navel.position.set(0, 0.99, 0.03 + 0.165 * bs * 0.98);
+          lineaMat.opacity = Math.max(0, Math.min(0.28, (m - 4) * 0.07));
+          linea.scale.set(1, 1, bs);
           womb.scale.set(0.16 * bs, 0.17 * bs, 0.14 * bs);
+          fluid.scale.set(0.16 * bs * 0.94, 0.17 * bs * 0.94, 0.14 * bs * 0.94);
+          fluidDots.scale.set(0.16 * bs, 0.17 * bs, 0.14 * bs);
+          breasts.forEach(function (b) { b.scale.set(1 + 0.1 * t, 0.92 + 0.12 * t, 0.72 + 0.08 * t); });
+          top.scale.set(1, 1, 1 + 0.3 * t);
+          skirt.scale.set(1 + 0.08 * t, 1, 1 + 0.1 * t);
+          armGroups.L.shoulder.rotation.x = -0.55 - 0.12 * t;
+          armGroups.R.shoulder.rotation.x = -0.55 - 0.12 * t;
           const fs = ftFetusScale(m);
           fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
           placenta.scale.set(1, 1, 0.25).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
+          lanugo.visible = m >= 6;
+          fEyes.forEach(function (e) { e.visible = m >= 7; });
+          const early = new THREE.Color(0xFFB09A), late = new THREE.Color(0xFFFFFF);
+          fetusM.color.copy(early).lerp(late, t);
+          fetusM.roughness = 0.32 + 0.18 * t;
+          fetusM.emissiveIntensity = 0.3 - 0.14 * t;
+          fetusM.opacity = 0.94 + 0.06 * t;
         }
         function tick() {
           requestAnimationFrame(tick);
           if (document.hidden || !document.querySelector('#view-fetus.on')) return;
-          const camMoving = Math.abs(orbit.tTheta - orbit.theta) > 0.001 || Math.abs(orbit.tPhi - orbit.phi) > 0.001 || Math.abs(orbit.tR - orbit.r) > 0.005 || Math.abs(orbit.tY - orbit.target.y) > 0.005;
-          const animating = ftSpin || camMoving || Math.abs(ftTarget - ftCur) > 0.01;
-          if (!animating && !ftDirty) return;
+          const time = performance.now() / 1000;
+          const m = Math.max(1, Math.min(9, Math.round(ftCur)));
           ftDirty = false;
           ftCur += (ftTarget - ftCur) * 0.15;
           if (Math.abs(ftTarget - ftCur) < 0.01) ftCur = ftTarget;
           applyMonth(ftCur);
+          const breath = Math.sin(time * Math.PI * 2 * 0.22);
+          chest.scale.set(0.165 * (1 + 0.018 * breath), 0.19, 0.125 * (1 + 0.02 * breath));
+          belly.scale.x *= 1 + 0.012 * breath; belly.scale.z *= 1 + 0.016 * breath;
+          const hr = FT_MONTH_HR[m - 1] / 60;
+          const beat = Math.pow(Math.max(0, Math.sin(time * Math.PI * 2 * hr)), 6);
+          glow.intensity = ftHeartOn ? 0.7 + 1.1 * beat : 0.7;
+          if (ftKickT < 0 && time > ftNextKick) { ftKickT = 0; ftNextKick = time + 6 + Math.random() * 8; ftLastKick = 'همین حالا'; }
+          if (ftKickT >= 0) {
+            ftKickT += 1 / 60;
+            const pp = ftKickT / 0.7;
+            if (pp >= 1) { ftKickT = -1; fetus.rotation.z = -0.2; fetus.position.y = 0.99; }
+            else {
+              const env = Math.sin(pp * Math.PI);
+              fetus.rotation.z = -0.2 + env * 0.15;
+              fetus.position.y = 0.99 + env * 0.012;
+              belly.scale.x *= 1 + 0.02 * env; belly.scale.z *= 1 + 0.025 * env;
+            }
+          }
+          fHeadGroup.rotation.y = 0.18 * Math.sin(time * 0.35);
+          fluidDots.rotation.y = time * 0.05;
+          if (time - (tick._live || 0) > 1) {
+            tick._live = time;
+            const live = document.querySelector('#ft-live');
+            if (live) live.textContent = 'تنفس مادر • ضربان جنین ' + (ftHeartOn ? faNum(FT_MONTH_HR[m - 1]) + ' در دقیقه' : 'متوقف') + ' • آخرین لگد: ' + ftLastKick;
+          }
           if (ftSpin) orbit.tTheta += 0.004;
           orbit.theta += (orbit.tTheta - orbit.theta) * 0.08;
           orbit.phi += (orbit.tPhi - orbit.phi) * 0.08;
@@ -1864,12 +2032,15 @@
       }
       function fetusHTML() {
         return '<h1 style="font-size:1.35rem;margin-bottom:6px">رشد جنین در ۹ ماه — سه‌بعدی</h1>' +
-          '<p class="muted small" style="margin-top:0">زهرا را از هر نما ببین؛ با انگشت بچرخان، با دو انگشت یا چرخ موس زوم کن و با درجه، ماه‌ها را ورق بزن.</p>' +
+          '<p class="muted small" style="margin-top:0">زهرا را از هر نما ببین؛ با انگشت بچرخان، با دو انگشت یا چرخ موس زوم کن و با درجه، ماه‌ها را ورق بزن. جنین نفس می‌کشد، قلبش می‌زند و گاهی لگد می‌زند.</p>' +
           '<div class="card"><div class="ft3d-wrap" id="ft3d"><div class="ft3d-badge" id="ft-badge">ماه ۵</div></div>' +
+          '<div id="ft-live" class="small muted" style="margin-top:10px">تنفس مادر • ضربان جنین ۱۴۲ در دقیقه • آخرین لگد: هنوز نه</div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="ft-month" id="ft-month-label">ماه ۵</span>' +
           '<input type="range" min="1" max="9" step="1" value="5" class="ft-slider" id="ft-month" aria-label="ماه بارداری" style="flex:1;direction:ltr" /></div>' +
           '<div class="ft-presets">' +
           '<button type="button" class="btn sm" id="ft-play">▶ تماشای ۹ ماه</button>' +
+          '<button type="button" class="btn sm" id="ft-kick">🦶 لگد بزن</button>' +
+          '<button type="button" class="btn ghost sm" id="ft-heart">❤️ ضربان: روشن</button>' +
           '<button type="button" class="btn ghost sm" data-cam="front">نمای جلو</button>' +
           '<button type="button" class="btn ghost sm" data-cam="side">نمای پهلو</button>' +
           '<button type="button" class="btn ghost sm" data-cam="back">نمای پشت</button>' +
@@ -1888,7 +2059,7 @@
         const w = weekInfo(FT_MONTH_WEEK[m - 1]);
         const el = document.querySelector('#ft-info');
         if (!el) return;
-        el.innerHTML = '<div class="head-row"><b>ماه ' + faNum(m) + ' بارداری</b><span class="chip">هفتهٔ ' + faNum(w.week) + '</span></div>' +
+        el.innerHTML = '<div class="head-row"><b>ماه ' + faNum(m) + ' بارداری</b><span class="chip">هفتهٔ ' + faNum(w.week) + '</span><span class="chip">❤️ ' + faNum(FT_MONTH_HR[m - 1]) + ' ضربه/دقیقه</span></div>' +
           '<p style="margin:8px 0">کوچولو به اندازهٔ <b>' + esc(w.size) + '</b> است؛ طول حدود <b>' + fmtLen(w.len) + '</b> و وزن حدود <b>' + fmtWeight(w.wt) + '</b>.</p>' +
           '<p style="margin:0 0 8px">' + esc(w.dev) + '</p>' +
           '<p style="margin:0"><b>تغییر بدن زهرا:</b> ' + esc(FT_MOM[m - 1]) + '</p>';
@@ -1903,6 +2074,10 @@
         const sl = document.querySelector('#ft-month');
         if (sl) sl.value = String(ftTarget);
         ftInfo(ftTarget);
+      }
+      function ftKick() {
+        if (ftKickT < 0) { ftKickT = 0; ftLastKick = 'همین حالا'; }
+        ftDirty = true;
       }
       function ftCam(name) {
         if (!ft) return;
@@ -1933,6 +2108,10 @@
             ftSetMonth(ftTarget + 1);
           }, 2400);
         });
+        const kick = document.querySelector('#ft-kick');
+        if (kick) kick.addEventListener('click', ftKick);
+        const heart = document.querySelector('#ft-heart');
+        if (heart) heart.addEventListener('click', function () { ftHeartOn = !ftHeartOn; heart.textContent = ftHeartOn ? '❤️ ضربان: روشن' : '❤️ ضربان: خاموش'; ftDirty = true; });
         document.querySelectorAll('[data-cam]').forEach(function (b) { b.addEventListener('click', function () { document.querySelectorAll('[data-cam]').forEach(function (x) { x.classList.toggle('on', x === b); }); ftCam(b.getAttribute('data-cam')); }); });
         const spin = document.querySelector('#ft-spin');
         if (spin) spin.addEventListener('click', function () { ftSpin = !ftSpin; ftDirty = true; spin.textContent = ftSpin ? 'چرخش خودکار: روشن' : 'چرخش خودکار: خاموش'; });
