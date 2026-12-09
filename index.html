@@ -1083,7 +1083,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.9';
+      const APP_VERSION = '2026.12.09.10';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1704,7 +1704,7 @@
         const faceMeshes = [], glassMeshes = [];
         const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), headMat), 0, 1.56, 0);
         const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 48, 32), hairM), 0, 1.64, -0.04);
-        hair.scale.set(1, 0.8, 1);
+        hair.scale.set(1, 0.8, 1); hair.rotation.x = 0.3;
         add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), hairM), 0, 1.66, -0.115);
         const glassM = ftMat(0x7A2E0E, { rough: 0.35 });
         [-1, 1].forEach(function (s) {
@@ -1755,31 +1755,31 @@
         fetus.position.set(0, 0.99, 0.03);
         // Curled cocoon: one thick C-shaped body mass (the classic fetal ball),
         // head tucked into the opening at the lower right, limbs folded inside.
-        const cocoon = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.05, 16, 32, 4.4), fetusM);
+        const cocoon = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.045, 16, 32, 4.4), fetusM);
         cocoon.castShadow = true; fetus.add(cocoon);
-        const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.055, 24, 18), fetusM);
-        fHead.position.set(0.035, -0.045, 0.02); fHead.castShadow = true; fetus.add(fHead);
+        const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 18), fetusM);
+        fHead.position.set(0.06, -0.02, 0.01); fHead.castShadow = true; fetus.add(fHead);
         [-1, 1].forEach(function (s) {
           const knee = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), fetusM);
-          knee.scale.set(1, 0.8, 1.3); knee.position.set(s * 0.02, -0.055, 0.045); fetus.add(knee);
+          knee.scale.set(1, 0.8, 1.3); knee.position.set(s * 0.03, -0.055, 0.05); fetus.add(knee);
           const hand = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), fetusM);
           hand.position.set(s * 0.03, -0.015, 0.055); fetus.add(hand);
         });
         const placentaM = ftMat(0x8E2F2F, { rough: 0.55, emissive: 0x4A1010, emissiveIntensity: 0.3 });
-        const placenta = new THREE.Mesh(new THREE.SphereGeometry(0.055, 20, 14), placentaM);
-        placenta.scale.set(1, 0.3, 1); placenta.position.set(-0.16, 0.08, -0.06);
-        placenta.rotation.set(-0.4, 0, 0.5); fetus.add(placenta);
+        const placenta = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), placentaM);
+        placenta.scale.set(1, 0.25, 1); placenta.position.set(-0.11, 0.06, -0.04);
+        placenta.rotation.set(0.35, 0, -1.11); fetus.add(placenta);
         // Umbilical cord: long visible helix in front of the body, belly -> placenta.
         const cordPts = [];
         for (let i = 0; i <= 30; i++) {
           const t = i / 30;
           cordPts.push(new THREE.Vector3(
-            -0.16 * t + Math.sin(t * Math.PI * 6) * 0.04 * (1 - t * 0.6),
-            -0.01 + 0.09 * t + Math.cos(t * Math.PI * 6) * 0.03 * (1 - t * 0.6),
-            0.06 + 0.04 * Math.sin(t * Math.PI) - 0.12 * t
+            -0.02 - 0.09 * t + Math.sin(t * Math.PI * 6) * 0.03 * (1 - t * 0.6),
+            -0.02 + 0.08 * t + Math.cos(t * Math.PI * 6) * 0.025 * (1 - t * 0.6),
+            0.04 + 0.015 * Math.sin(t * Math.PI) - 0.08 * t
           ));
         }
-        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.016, 8), ftMat(0xD95D50, { rough: 0.5 })));
+        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.014, 8), ftMat(0xD95D50, { rough: 0.5 })));
         const glow = new THREE.PointLight(0xFF9E7A, 1.0, 1.4);
         glow.position.set(0, 0, 0); fetus.add(glow);
         fetus.rotation.z = -0.2;
@@ -1821,7 +1821,8 @@
           belly.scale.set(0.185 * bs, 0.2 * bs, 0.165 * bs);
           womb.scale.set(0.16 * bs, 0.17 * bs, 0.14 * bs);
           const fs = ftFetusScale(m);
-          fetus.scale.setScalar(Math.max(fs * 1.6, 0.6));
+          fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
+          placenta.scale.set(1, 0.25, 1).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
         }
         function tick() {
@@ -1939,9 +1940,9 @@
           if (mode === 'skin') { bo = 0.92; wo = 0.45; co = 1; }
           if (mode === 'half') { bo = 0.5; wo = 0.42; co = 0.55; }
           if (mode === 'glass') { bo = 0.12; wo = 0.12; co = 0.18; }
-          if (mode === 'only') { bo = 0.12; wo = 0.5; co = 0; showBelly = false; showClothes = false; }
+          if (mode === 'only') { bo = 0.12; wo = 0.6; co = 0; showBelly = false; showClothes = false; }
           if (ft) { ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co;
-            if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = 1.0; ft.orbit.tTheta = 0; ft.orbit.tPhi = 1.3; }
+            if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = 0.75; ft.orbit.tTheta = 0; ft.orbit.tPhi = 1.3; }
             if (mode === 'skin') { ft.orbit.tY = 1.02; ft.orbit.tR = 3.6; ft.orbit.tTheta = 0.4; ft.orbit.tPhi = 1.22; } }
           if (opEl) opEl.value = String(bo);
           ftDirty = true;
