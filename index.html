@@ -1086,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.20';
+      const APP_VERSION = '2026.12.09.21';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1812,12 +1812,11 @@
           armGroups[keyName] = { shoulder: shoulder, elbow: elbow, hand: hand };
         });
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 16), skin), 0, 1.42, 0);
-        const headMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.5, clearcoat: 0.3, clearcoatRoughness: 0.6 });
+        const headMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.65, clearcoat: 0.1, clearcoatRoughness: 0.8 });
         const faceMeshes = [], glassMeshes = [];
         const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.105, 24, 18), headMat), 0, 1.56, 0);
-        const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.10, 48, 32), hairM), 0, 1.66, -0.05);
-        hair.scale.set(1, 0.65, 1); hair.rotation.x = 0.45;
-        add(new THREE.Mesh(new THREE.SphereGeometry(0.058, 20, 16), hairM), 0, 1.70, -0.12);
+        const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.108, 48, 32, 0, Math.PI * 2, 0, Math.PI * 0.156), hairM), 0, 1.56, 0);
+        add(new THREE.Mesh(new THREE.SphereGeometry(0.045, 20, 16), hairM), 0, 1.66, -0.06);
         const glassM = ftMat(0x7A2E0E, { rough: 0.35 });
         [-1, 1].forEach(function (s) {
           const ring = add(new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.006, 10, 24), glassM), s * 0.052, 1.565, 0.112);
@@ -1857,7 +1856,7 @@
         const lips = add(new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16, Math.PI), lipM), 0, 1.508, 0.112);
         faceMeshes.push(lips);
         lips.rotation.set(0.15, 0, Math.PI);
-        new THREE.TextureLoader().load('zahra-face.jpg?v=2026.12.09.20', function (tex) {
+        new THREE.TextureLoader().load('zahra-face.jpg?v=2026.12.09.21', function (tex) {
           tex.colorSpace = THREE.SRGBColorSpace;
           headMat.map = tex; headMat.color.set(0xFFFFFF); headMat.needsUpdate = true;
           faceMeshes.forEach(function (m) { m.visible = false; });
@@ -2125,7 +2124,7 @@
         if (name === 'side') { o.tTheta = Math.PI / 2; o.tPhi = 1.22; o.tR = only ? 0.9 : 3.6; o.tY = only ? 0.99 : 1.02; }
         if (name === 'back') { o.tTheta = Math.PI; o.tPhi = 1.22; o.tR = only ? 0.9 : 3.6; o.tY = only ? 0.99 : 1.02; }
         if (name === 'belly') { o.tTheta = 0.15; o.tPhi = 1.35; o.tR = only ? 0.9 : 1.7; o.tY = only ? 0.99 : 0.95; }
-        if (name === 'face') { o.tTheta = 0; o.tPhi = 1.35; o.tR = 0.55; o.tY = 1.56; }
+        if (name === 'face') { o.tTheta = 0; o.tPhi = 1.35; o.tR = 0.55; o.tY = 1.60; }
       }
       function bindFetusUI() {
         const sl = document.querySelector('#ft-month');
