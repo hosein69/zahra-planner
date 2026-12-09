@@ -1083,7 +1083,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.7';
+      const APP_VERSION = '2026.12.09.8';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1690,7 +1690,7 @@
         const top = add(new THREE.Mesh(new THREE.CylinderGeometry(0.165, 0.185, 0.42, 32), topM), 0, 1.17, 0);
         const bellyMat = ftMat(0xE8B48C, { transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
         const belly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 28, 20), bellyMat), 0, 0.99, 0.03);
-        const wombMat = ftMat(0xFFB59E, { transparent: true, opacity: 0.28, depthWrite: false });
+        const wombMat = ftMat(0xFF9FB0, { transparent: true, opacity: 0.42, depthWrite: false });
         const womb = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), wombMat);
         womb.position.set(0, 0.99, 0.03); womb.castShadow = false; scene.add(womb);
         belly.renderOrder = 3; womb.renderOrder = 2;
@@ -1734,8 +1734,6 @@
           const cheek = add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), ftMat(0xE87A7A, { transparent: true, opacity: 0.45 })), s * 0.078, 1.535, 0.115);
           faceMeshes.push(cheek);
           cheek.scale.set(1, 0.8, 0.5);
-          const strand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.011, 0.22, 10), hairM), s * 0.12, 1.48, -0.02);
-          strand.rotation.z = -s * 0.08;
         });
         const nose = add(new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.035, 12), skin), 0, 1.545, 0.124);
         faceMeshes.push(nose);
@@ -1757,25 +1755,21 @@
         fetus.position.set(0, 0.99, 0.03);
         const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.075, 24, 18), fetusM);
         fHead.position.set(0.01, 0.005, 0.075); fHead.castShadow = true; fetus.add(fHead);
-        [-1, 1].forEach(function (s) {
-          const fEye = new THREE.Mesh(new THREE.SphereGeometry(0.008, 8, 8), ftMat(0x5A2A22, { rough: 0.6 }));
-          fEye.position.set(0.01 + s * 0.028, 0.02, 0.145); fetus.add(fEye);
-        });
         const fBody = new THREE.Mesh(new THREE.SphereGeometry(0.085, 24, 18), fetusM);
         fBody.scale.set(0.85, 1.15, 0.8); fBody.position.set(0, -0.03, 0); fBody.castShadow = true; fetus.add(fBody);
         [-1, 1].forEach(function (s) {
           const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.013, 0.07, 10), fetusM);
           upperArm.position.set(s * 0.07, 0.01, 0.035); upperArm.rotation.z = s * 0.7; upperArm.rotation.x = 0.5; fetus.add(upperArm);
           const foreArm = new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.011, 0.06, 10), fetusM);
-          foreArm.position.set(s * 0.07, -0.04, 0.07); foreArm.rotation.x = 1.5; fetus.add(foreArm);
+          foreArm.position.set(s * 0.06, -0.03, 0.07); foreArm.rotation.x = 1.9; fetus.add(foreArm);
           const hand = new THREE.Mesh(new THREE.SphereGeometry(0.014, 10, 8), fetusM);
-          hand.position.set(s * 0.05, -0.02, 0.08); fetus.add(hand);
+          hand.position.set(s * 0.04, -0.01, 0.075); fetus.add(hand);
           const thigh = new THREE.Mesh(new THREE.CylinderGeometry(0.019, 0.015, 0.075, 10), fetusM);
-          thigh.position.set(s * 0.045, -0.1, 0.03); thigh.rotation.x = 1.4; fetus.add(thigh);
+          thigh.position.set(s * 0.045, -0.07, 0.03); thigh.rotation.x = 1.9; fetus.add(thigh);
           const shin = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.012, 0.065, 10), fetusM);
-          shin.position.set(s * 0.045, -0.14, 0.06); shin.rotation.x = 1.2; fetus.add(shin);
+          shin.position.set(s * 0.045, -0.1, 0.08); shin.rotation.x = 2.0; fetus.add(shin);
           const foot = new THREE.Mesh(new THREE.SphereGeometry(0.015, 10, 8), fetusM);
-          foot.position.set(s * 0.045, -0.15, 0.105); fetus.add(foot);
+          foot.position.set(s * 0.045, -0.09, 0.09); fetus.add(foot);
         });
         const placentaM = ftMat(0x8E2F2F, { rough: 0.55, emissive: 0x4A1010, emissiveIntensity: 0.3 });
         const placenta = new THREE.Mesh(new THREE.SphereGeometry(0.07, 20, 14), placentaM);
@@ -1784,15 +1778,15 @@
         for (let i = 0; i <= 20; i++) {
           const t = i / 20;
           cordPts.push(new THREE.Vector3(
-            -0.11 * t + Math.sin(t * Math.PI * 5) * 0.025 * (1 - t),
-            -0.08 + 0.17 * t + Math.cos(t * Math.PI * 5) * 0.02 * (1 - t),
+            -0.11 * t + Math.sin(t * Math.PI * 7) * 0.035 * (1 - t),
+            -0.08 + 0.17 * t + Math.cos(t * Math.PI * 7) * 0.025 * (1 - t),
             0.05 - 0.09 * t
           ));
         }
-        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 64, 0.014, 8), ftMat(0xD95D50, { rough: 0.5 })));
+        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 96, 0.018, 8), ftMat(0xD95D50, { rough: 0.5 })));
         const glow = new THREE.PointLight(0xFF9E7A, 1.0, 1.4);
         glow.position.set(0, 0, 0); fetus.add(glow);
-        fetus.rotation.z = -0.35; fetus.rotation.x = 0.35;
+        fetus.rotation.z = -0.35; fetus.rotation.x = 0.15;
         fetus.traverse(function (o) { if (o.isMesh) o.renderOrder = 1; });
         scene.add(fetus);
 
@@ -1831,7 +1825,7 @@
           belly.scale.set(0.185 * bs, 0.2 * bs, 0.165 * bs);
           womb.scale.set(0.16 * bs, 0.17 * bs, 0.14 * bs);
           const fs = ftFetusScale(m);
-          fetus.scale.setScalar(Math.max(fs * 1.15, 0.5));
+          fetus.scale.setScalar(Math.max(fs * 1.35, 0.55));
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
         }
         function tick() {
@@ -1908,6 +1902,11 @@
       function ftCam(name) {
         if (!ft) return;
         ftDirty = true;
+        if (!ft.zahra.visible) {
+          ft.zahra.visible = true; ft.disc.visible = true; ft.belly.visible = true; ft.top.visible = true; ft.skirt.visible = true;
+          ft.bellyMat.opacity = 0.5; ft.wombMat.opacity = 0.42; ft.topM.opacity = 0.55; ft.skirtM.opacity = 0.55;
+          const opEl = document.querySelector('#ft-op'); if (opEl) opEl.value = '0.5';
+        }
         const o = ft.orbit;
         if (name === 'front') { o.tTheta = 0; o.tPhi = 1.22; o.tR = 3.6; o.tY = 1.02; }
         if (name === 'side') { o.tTheta = Math.PI / 2; o.tPhi = 1.22; o.tR = 3.6; o.tY = 1.02; }
@@ -1934,18 +1933,20 @@
         const op = document.querySelector('#ft-op');
         if (op) op.addEventListener('input', function () {
           const v = Number(op.value);
-          if (ft) { ft.zahra.visible = true; ft.disc.visible = true; ft.belly.visible = true; ft.top.visible = true; ft.skirt.visible = true; ft.bellyMat.opacity = v; ft.wombMat.opacity = v * 0.55; ft.topM.opacity = v; ft.skirtM.opacity = v; }
+          if (ft) { ft.zahra.visible = true; ft.disc.visible = true; ft.belly.visible = true; ft.top.visible = true; ft.skirt.visible = true; ft.bellyMat.opacity = v; ft.wombMat.opacity = v * 0.75; ft.topM.opacity = v; ft.skirtM.opacity = v; }
           ftDirty = true;
         });
         document.querySelectorAll('[data-xray]').forEach(function (b) { b.addEventListener('click', function () {
           const mode = b.getAttribute('data-xray');
           const opEl = document.querySelector('#ft-op');
           let bo = 0.5, wo = 0.28, co = 0.55, showBelly = true, showClothes = true;
-          if (mode === 'skin') { bo = 0.92; wo = 0.3; co = 1; }
-          if (mode === 'half') { bo = 0.5; wo = 0.28; co = 0.55; }
+          if (mode === 'skin') { bo = 0.92; wo = 0.45; co = 1; }
+          if (mode === 'half') { bo = 0.5; wo = 0.42; co = 0.55; }
           if (mode === 'glass') { bo = 0.12; wo = 0.12; co = 0.18; }
-          if (mode === 'only') { bo = 0.12; wo = 0.25; co = 0; showBelly = false; showClothes = false; }
-          if (ft) { ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co; }
+          if (mode === 'only') { bo = 0.12; wo = 0.5; co = 0; showBelly = false; showClothes = false; }
+          if (ft) { ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co;
+            if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = 1.4; ft.orbit.tTheta = 0; ft.orbit.tPhi = 1.3; }
+            if (mode === 'skin') { ft.orbit.tY = 1.02; ft.orbit.tR = 3.6; ft.orbit.tTheta = 0.4; ft.orbit.tPhi = 1.22; } }
           if (opEl) opEl.value = String(bo);
           ftDirty = true;
         }); });
