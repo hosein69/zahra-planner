@@ -1084,7 +1084,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.14';
+      const APP_VERSION = '2026.12.09.15';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1708,7 +1708,7 @@
         scene.add(key);
         const fill = new THREE.DirectionalLight(0xDCE8FF, 0.45);
         fill.position.set(-2.5, 1.5, 2.5); scene.add(fill);
-        const rim = new THREE.DirectionalLight(0xFFF2E0, 0.4);
+        const rim = new THREE.DirectionalLight(0xE8F0FF, 0.35);
         rim.position.set(-3, 2.5, -2.5); scene.add(rim);
         const ground = new THREE.Mesh(new THREE.CircleGeometry(2.4, 48), new THREE.ShadowMaterial({ opacity: 0.12 }));
         ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -1913,7 +1913,7 @@
           ));
         }
         fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.016, 8), ftMat(0xD95D50, { rough: 0.5 })));
-        const glow = new THREE.PointLight(0xFF9E7A, 1.0, 1.4);
+        const glow = new THREE.PointLight(0xFFD9C4, 0.7, 1.4);
         glow.position.set(0, 0, 0); fetus.add(glow);
         fetus.rotation.z = -0.2;
         fetus.traverse(function (o) { if (o.isMesh) o.renderOrder = 1; });
