@@ -1086,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.17';
+      const APP_VERSION = '2026.12.09.18';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1857,7 +1857,7 @@
         const lips = add(new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16, Math.PI), lipM), 0, 1.508, 0.112);
         faceMeshes.push(lips);
         lips.rotation.set(0.15, 0, Math.PI);
-        new THREE.TextureLoader().load('zahra-face.jpg', function (tex) {
+        new THREE.TextureLoader().load('zahra-face.jpg?v=2026.12.09.17', function (tex) {
           tex.colorSpace = THREE.SRGBColorSpace;
           headMat.map = tex; headMat.color.set(0xFFFFFF); headMat.needsUpdate = true;
           faceMeshes.forEach(function (m) { m.visible = false; });
@@ -1995,7 +1995,7 @@
           armGroups.R.shoulder.rotation.x = -0.55 - 0.12 * t;
           const fs = ftFetusScale(m);
           fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
-          fetusGLBWrap.scale.setScalar(0.2 * Math.max(fs, 0.06));
+          fetusGLBWrap.scale.setScalar(0.2 * Math.max(fs, 0.45));
           placenta.scale.set(1, 1, 0.25).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
           lanugo.visible = m >= 6;
@@ -2162,7 +2162,7 @@
           if (mode === 'skin') { bo = 0.92; wo = 0.45; co = 1; }
           if (mode === 'half') { bo = 0.5; wo = 0.42; co = 0.55; }
           if (mode === 'glass') { bo = 0.12; wo = 0.12; co = 0.18; }
-          if (mode === 'only') { bo = 0.12; wo = 0.6; co = 0; showBelly = false; showClothes = false; }
+          if (mode === 'only') { bo = 0.12; wo = 0.45; co = 0; showBelly = false; showClothes = false; }
           if (ft) { ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.ground.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co;
             if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = 0.75; ft.orbit.tTheta = 0; ft.orbit.tPhi = 1.3; }
             if (mode === 'skin') { ft.orbit.tY = 1.02; ft.orbit.tR = 3.6; ft.orbit.tTheta = 0.4; ft.orbit.tPhi = 1.22; } }
