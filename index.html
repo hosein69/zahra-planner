@@ -1086,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.21';
+      const APP_VERSION = '2026.12.09.22';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1690,6 +1690,7 @@
       function ftBuildScene() {
         const wrap = document.querySelector('#ft3d');
         const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.localClippingEnabled = true;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1922,6 +1923,7 @@
         // Real fetus model (CC0 "Fetus in Womb", stand + tubes trimmed): loads async
         // and replaces the procedural cocoon fetus. If it fails, the procedural
         // fetus stays visible as a fallback.
+        const glbClip = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.9);
         const fetusGLBWrap = new THREE.Group();
         fetusGLBWrap.position.set(0, 0.99, 0.03);
         fetusGLBWrap.visible = false;
@@ -1934,7 +1936,7 @@
             for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
             new m.GLTFLoader().parse(buf.buffer, '', function (g) {
               const model = g.scene;
-              model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.renderOrder = 1; } });
+              model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.renderOrder = 1; if (o.material) { o.material.clippingPlanes = [glbClip]; o.material.clipShadows = true; } } });
               model.position.set(0, -0.15, 0.05);
               model.rotation.y = 0.15;
               fetusGLBWrap.add(model);
@@ -1995,6 +1997,7 @@
           const fs = ftFetusScale(m);
           fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
           fetusGLBWrap.scale.setScalar(0.2 * Math.max(fs, 0.45));
+          glbClip.constant = -(0.99 - 0.43 * 0.2 * Math.max(fs, 0.45));
           placenta.scale.set(1, 1, 0.25).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
           lanugo.visible = m >= 6;
