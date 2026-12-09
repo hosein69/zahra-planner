@@ -1083,7 +1083,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.1';
+      const APP_VERSION = '2026.12.09.2';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1115,8 +1115,12 @@
           if (!r.ok) return;
           const v = (await r.text()).trim();
           if (v && v !== APP_VERSION) {
-            try { sessionStorage.setItem('zp-tab', currentViewName()); } catch (e) {}
-            location.reload();
+            let lastReload = 0;
+            try { lastReload = Number(sessionStorage.getItem('zp-reload-at') || 0); } catch (e) {}
+            if (Date.now() - lastReload > 1800000) {
+              try { sessionStorage.setItem('zp-tab', currentViewName()); sessionStorage.setItem('zp-reload-at', String(Date.now())); } catch (e) {}
+              location.reload();
+            }
           }
         } catch (e) {}
       }
