@@ -1083,7 +1083,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.3';
+      const APP_VERSION = '2026.12.09.4';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1700,18 +1700,23 @@
           add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), skin), s * 0.27, 0.88, 0.01);
         });
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 16), skin), 0, 1.42, 0);
-        add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), skin), 0, 1.56, 0);
+        const headMat = new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.6 });
+        const faceMeshes = [], glassMeshes = [];
+        const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), headMat), 0, 1.56, 0);
         const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.132, 24, 18), hairM), 0, 1.585, -0.02);
         hair.scale.set(1, 0.92, 1);
         add(new THREE.Mesh(new THREE.SphereGeometry(0.065, 20, 16), hairM), 0, 1.66, -0.115);
         const glassM = ftMat(0x7A2E0E, { rough: 0.35 });
         [-1, 1].forEach(function (s) {
           const ring = add(new THREE.Mesh(new THREE.TorusGeometry(0.042, 0.006, 10, 24), glassM), s * 0.052, 1.565, 0.112);
+          glassMeshes.push(ring);
           ring.rotation.x = 0.12;
           const temple = add(new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8), glassM), s * 0.1, 1.57, 0.06);
+          glassMeshes.push(temple);
           temple.rotation.x = 1.35;
         });
         const bridge = add(new THREE.Mesh(new THREE.CylinderGeometry(0.005, 0.005, 0.05, 8), glassM), 0, 1.568, 0.115);
+        glassMeshes.push(bridge);
         bridge.rotation.z = Math.PI / 2;
 
         const eyeWhite = ftMat(0xFFFFFF, { rough: 0.3 });
@@ -1720,19 +1725,31 @@
         const browM = ftMat(0x2B2118, { rough: 0.6 });
         [-1, 1].forEach(function (s) {
           const eye = add(new THREE.Mesh(new THREE.SphereGeometry(0.021, 16, 12), eyeWhite), s * 0.048, 1.575, 0.116);
+          faceMeshes.push(eye);
           eye.scale.set(1, 1, 0.5);
-          add(new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), irisM), s * 0.048, 1.575, 0.127);
+          faceMeshes.push(add(new THREE.Mesh(new THREE.SphereGeometry(0.011, 12, 10), irisM), s * 0.048, 1.575, 0.127));
           const brow = add(new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.008, 0.008), browM), s * 0.05, 1.605, 0.113);
+          faceMeshes.push(brow);
           brow.rotation.z = -s * 0.12;
           const cheek = add(new THREE.Mesh(new THREE.SphereGeometry(0.02, 12, 10), ftMat(0xE87A7A, { transparent: true, opacity: 0.45 })), s * 0.078, 1.535, 0.115);
+          faceMeshes.push(cheek);
           cheek.scale.set(1, 0.8, 0.5);
           const strand = add(new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.011, 0.22, 10), hairM), s * 0.12, 1.48, -0.02);
           strand.rotation.z = -s * 0.08;
         });
         const nose = add(new THREE.Mesh(new THREE.ConeGeometry(0.014, 0.035, 12), skin), 0, 1.545, 0.124);
+        faceMeshes.push(nose);
         nose.rotation.x = 1.35;
         const lips = add(new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 8, 16, Math.PI), lipM), 0, 1.508, 0.112);
+        faceMeshes.push(lips);
         lips.rotation.set(0.15, 0, Math.PI);
+        new THREE.TextureLoader().load('zahra-face.jpg', function (tex) {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          headMat.map = tex; headMat.needsUpdate = true;
+          faceMeshes.forEach(function (m) { m.visible = false; });
+          glassMeshes.forEach(function (m) { m.visible = false; });
+          ftDirty = true;
+        });
         scene.add(zahra);
 
         const fetusM = ftMat(0xF0A58F, { rough: 0.45, emissive: 0xC96A4A, emissiveIntensity: 0.35, transparent: true, opacity: 0.97 });
