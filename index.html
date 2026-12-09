@@ -386,6 +386,8 @@
         <button type="button" class="btn block" id="lala-close">شب بخیر 🌙</button>
       </div>
     </div>
+    <script type="importmap">{"imports": {"three": "./three.module.min.js"}}</script>
+    <script src="fetus-data.js"></script>
     <script src="three.min.js"></script>
     <script>
       "use strict";
@@ -1084,7 +1086,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.15';
+      const APP_VERSION = '2026.12.09.16';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1914,10 +1916,33 @@
         }
         fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.016, 8), ftMat(0xD95D50, { rough: 0.5 })));
         const glow = new THREE.PointLight(0xFFD9C4, 0.7, 1.4);
-        glow.position.set(0, 0, 0); fetus.add(glow);
+        glow.position.set(0, 0.99, 0.03); scene.add(glow);
         fetus.rotation.z = -0.2;
         fetus.traverse(function (o) { if (o.isMesh) o.renderOrder = 1; });
         scene.add(fetus);
+        // Real fetus model (CC0 "Fetus in Womb", stand + tubes trimmed): loads async
+        // and replaces the procedural cocoon fetus. If it fails, the procedural
+        // fetus stays visible as a fallback.
+        const fetusGLBWrap = new THREE.Group();
+        fetusGLBWrap.position.set(0, 0.99, 0.03);
+        fetusGLBWrap.visible = false;
+        scene.add(fetusGLBWrap);
+        let fetusGLB = null;
+        try {
+          import('./loaders/GLTFLoader.js').then(function (m) {
+            new m.GLTFLoader().load('fetus.glb', function (g) {
+              const model = g.scene;
+              model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.renderOrder = 1; } });
+              model.position.set(0, -0.15, 0.05);
+              model.rotation.y = 0.15;
+              fetusGLBWrap.add(model);
+              fetusGLB = model;
+              fetusGLBWrap.visible = true;
+              fetus.visible = false;
+              ftDirty = true;
+            }, undefined, function () {});
+          }).catch(function () {});
+        } catch (e) {}
 
         const orbit = { theta: 0.4, phi: 1.22, r: 3.6, tTheta: 0.4, tPhi: 1.22, tR: 3.6, tY: 1.02, target: new THREE.Vector3(0, 1.02, 0) };
         const el = renderer.domElement;
@@ -1967,6 +1992,7 @@
           armGroups.R.shoulder.rotation.x = -0.55 - 0.12 * t;
           const fs = ftFetusScale(m);
           fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
+          fetusGLBWrap.scale.setScalar(0.2 * Math.max(fs, 0.06));
           placenta.scale.set(1, 1, 0.25).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
           lanugo.visible = m >= 6;
@@ -1996,11 +2022,13 @@
           if (ftKickT >= 0) {
             ftKickT += 1 / 60;
             const pp = ftKickT / 0.7;
-            if (pp >= 1) { ftKickT = -1; fetus.rotation.z = -0.2; fetus.position.y = 0.99; }
+            if (pp >= 1) { ftKickT = -1; fetus.rotation.z = -0.2; fetus.position.y = 0.99; fetusGLBWrap.rotation.z = -0.2; fetusGLBWrap.position.y = 0.99; }
             else {
               const env = Math.sin(pp * Math.PI);
               fetus.rotation.z = -0.2 + env * 0.15;
               fetus.position.y = 0.99 + env * 0.012;
+              fetusGLBWrap.rotation.z = -0.2 + env * 0.15;
+              fetusGLBWrap.position.y = 0.99 + env * 0.012;
               belly.scale.x *= 1 + 0.02 * env; belly.scale.z *= 1 + 0.025 * env;
             }
           }
@@ -2028,7 +2056,7 @@
         resize();
         applyMonth(ftCur);
         tick();
-        return { renderer: renderer, scene: scene, camera: camera, orbit: orbit, belly: belly, womb: womb, bellyMat: bellyMat, wombMat: wombMat, top: top, skirt: skirt, topM: topM, skirtM: skirtM, zahra: zahra, disc: disc, ground: ground, resize: resize };
+        return { renderer: renderer, scene: scene, camera: camera, orbit: orbit, belly: belly, womb: womb, bellyMat: bellyMat, wombMat: wombMat, top: top, skirt: skirt, topM: topM, skirtM: skirtM, zahra: zahra, disc: disc, ground: ground, fetusGLBWrap: fetusGLBWrap, resize: resize };
       }
       function fetusHTML() {
         return '<h1 style="font-size:1.35rem;margin-bottom:6px">رشد جنین در ۹ ماه — سه‌بعدی</h1>' +

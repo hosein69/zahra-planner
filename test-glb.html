@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GLB test</title>
+<style>body{margin:0;background:#222;color:#fff;font-family:sans-serif}#status{position:fixed;top:10px;right:10px;background:#000a;padding:8px;border-radius:8px;z-index:9}canvas{display:block}</style>
+<script type="importmap">{"imports": {"three": "./three.module.min.js"}}</script>
+<script src="fetus-data.js"></script>
+<script src="three.min.js"></script>
+</head>
+<body>
+<div id="status">LOADING…</div>
+<script>
+(function () {
+  var status = document.getElementById('status');
+  function fail(msg) { status.textContent = 'ERROR: ' + msg; }
+  try {
+    var renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    document.body.appendChild(renderer.domElement);
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0xF8E9D2);
+    var camera = new THREE.PerspectiveCamera(38, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 0.15, 0.9);
+    camera.lookAt(0, 0.05, 0);
+    scene.add(new THREE.HemisphereLight(0xFFF6E8, 0xC9A67E, 1.0));
+    var key = new THREE.DirectionalLight(0xFFFFFF, 1.6);
+    key.position.set(2, 4, 3); scene.add(key);
+    var belly = new THREE.Mesh(new THREE.SphereGeometry(0.19, 32, 24),
+      new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide }));
+    belly.position.set(0, 0.05, 0); scene.add(belly);
+    var wrap = new THREE.Group(); wrap.position.set(0, 0.05, 0); scene.add(wrap);
+    import('./loaders/GLTFLoader.js').then(function (m) {
+      var loader = new m.GLTFLoader();
+      var bin = atob(window.FETUS_GLB_B64);
+      var buf = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      loader.parse(buf.buffer, '', function (g) {
+        var model = g.scene, tris = 0;
+        model.traverse(function (o) { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
+        model.position.set(0, -0.03, 0.01);
+        model.rotation.y = 0.15;
+        wrap.add(model);
+        wrap.scale.setScalar(0.2);
+        status.textContent = 'LOADED tris=' + tris + ' (classic THREE scene + module GLTFLoader)';
+        (function tick() {
+          requestAnimationFrame(tick);
+          wrap.rotation.y += 0.005;
+          renderer.render(scene, camera);
+        })();
+      }, function (e) { fail('parse failed ' + e); });
+    }).catch(function (e) { fail('import failed ' + e); });
+  } catch (e) { fail('setup failed ' + e); }
+})();
+</script>
+</body>
+</html>
