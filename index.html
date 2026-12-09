@@ -1083,7 +1083,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.09.10';
+      const APP_VERSION = '2026.12.09.11';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1700,7 +1700,7 @@
           add(new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), skin), s * 0.22, 0.9, 0.05);
         });
         add(new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.09, 16), skin), 0, 1.42, 0);
-        const headMat = new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.6 });
+        const headMat = new THREE.MeshPhysicalMaterial({ color: 0xE8B48C, roughness: 0.6, clearcoat: 0.15, clearcoatRoughness: 0.4 });
         const faceMeshes = [], glassMeshes = [];
         const head = add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 24, 18), headMat), 0, 1.56, 0);
         const hair = add(new THREE.Mesh(new THREE.SphereGeometry(0.125, 48, 32), hairM), 0, 1.64, -0.04);
@@ -1757,29 +1757,36 @@
         // head tucked into the opening at the lower right, limbs folded inside.
         const cocoon = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.045, 16, 32, 4.4), fetusM);
         cocoon.castShadow = true; fetus.add(cocoon);
-        const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.06, 24, 18), fetusM);
-        fHead.position.set(0.06, -0.02, 0.01); fHead.castShadow = true; fetus.add(fHead);
+        const fHead = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 18), fetusM);
+        fHead.position.set(0.095, -0.03, 0.01); fHead.castShadow = true; fetus.add(fHead);
         [-1, 1].forEach(function (s) {
-          const knee = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), fetusM);
-          knee.scale.set(1, 0.8, 1.3); knee.position.set(s * 0.03, -0.055, 0.05); fetus.add(knee);
+          const fEye = new THREE.Mesh(new THREE.SphereGeometry(0.007, 10, 8), ftMat(0x7A3226, { rough: 0.6 }));
+          fEye.scale.set(1.4, 0.7, 0.5); fEye.position.set(0.095 + s * 0.018, -0.018, 0.058); fetus.add(fEye);
+        });
+        const fNose = new THREE.Mesh(new THREE.SphereGeometry(0.008, 10, 8), fetusM);
+        fNose.position.set(0.095, -0.032, 0.06); fetus.add(fNose);
+        [-1, 1].forEach(function (s) {
+          const knee = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 10), fetusM);
+          knee.scale.set(1, 0.8, 1.3); knee.position.set(s * 0.035, -0.06, 0.05); fetus.add(knee);
           const hand = new THREE.Mesh(new THREE.SphereGeometry(0.013, 10, 8), fetusM);
           hand.position.set(s * 0.03, -0.015, 0.055); fetus.add(hand);
+          const foot = new THREE.Mesh(new THREE.SphereGeometry(0.012, 10, 8), fetusM);
+          foot.position.set(s * 0.035, -0.078, 0.06); fetus.add(foot);
         });
         const placentaM = ftMat(0x8E2F2F, { rough: 0.55, emissive: 0x4A1010, emissiveIntensity: 0.3 });
         const placenta = new THREE.Mesh(new THREE.SphereGeometry(0.05, 20, 14), placentaM);
-        placenta.scale.set(1, 0.25, 1); placenta.position.set(-0.11, 0.06, -0.04);
-        placenta.rotation.set(0.35, 0, -1.11); fetus.add(placenta);
+        placenta.scale.set(1, 1, 0.25); placenta.position.set(-0.13, 0.07, -0.05); fetus.add(placenta);
         // Umbilical cord: long visible helix in front of the body, belly -> placenta.
         const cordPts = [];
         for (let i = 0; i <= 30; i++) {
           const t = i / 30;
           cordPts.push(new THREE.Vector3(
-            -0.02 - 0.09 * t + Math.sin(t * Math.PI * 6) * 0.03 * (1 - t * 0.6),
-            -0.02 + 0.08 * t + Math.cos(t * Math.PI * 6) * 0.025 * (1 - t * 0.6),
-            0.04 + 0.015 * Math.sin(t * Math.PI) - 0.08 * t
+            -0.13 * t + Math.sin(t * Math.PI * 5) * 0.028 * (1 - t * 0.5),
+            -0.04 + 0.11 * t + Math.cos(t * Math.PI * 5) * 0.022 * (1 - t * 0.5),
+            0.07 + 0.03 * Math.sin(t * Math.PI) - 0.12 * t
           ));
         }
-        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.014, 8), ftMat(0xD95D50, { rough: 0.5 })));
+        fetus.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(cordPts), 120, 0.016, 8), ftMat(0xD95D50, { rough: 0.5 })));
         const glow = new THREE.PointLight(0xFF9E7A, 1.0, 1.4);
         glow.position.set(0, 0, 0); fetus.add(glow);
         fetus.rotation.z = -0.2;
@@ -1822,7 +1829,7 @@
           womb.scale.set(0.16 * bs, 0.17 * bs, 0.14 * bs);
           const fs = ftFetusScale(m);
           fetus.scale.setScalar(Math.max(fs * 1.0, 0.5));
-          placenta.scale.set(1, 0.25, 1).multiplyScalar(0.6 + 0.4 * fs);
+          placenta.scale.set(1, 1, 0.25).multiplyScalar(0.6 + 0.4 * fs);
           fHead.scale.setScalar(1 + 0.45 * (1 - (m - 1) / 8));
         }
         function tick() {
@@ -1899,7 +1906,7 @@
       function ftCam(name) {
         if (!ft) return;
         ftDirty = true;
-        if (!ft.zahra.visible) {
+        if (name === 'face' && !ft.zahra.visible) {
           ft.zahra.visible = true; ft.disc.visible = true; ft.belly.visible = true; ft.top.visible = true; ft.skirt.visible = true;
           ft.bellyMat.opacity = 0.5; ft.wombMat.opacity = 0.42; ft.topM.opacity = 0.55; ft.skirtM.opacity = 0.55;
           const opEl = document.querySelector('#ft-op'); if (opEl) opEl.value = '0.5';
