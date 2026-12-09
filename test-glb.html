@@ -41,13 +41,12 @@
         var model = g.scene, tris = 0;
         model.traverse(function (o) { if (o.isMesh) { tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; } });
         model.position.set(0, -0.03, 0.01);
-        model.rotation.y = 0.15;
+        model.rotation.y = 0;
         wrap.add(model);
         wrap.scale.setScalar(0.2);
         status.textContent = 'LOADED tris=' + tris + ' (classic THREE scene + module GLTFLoader)';
         (function tick() {
           requestAnimationFrame(tick);
-          wrap.rotation.y += 0.005;
           renderer.render(scene, camera);
         })();
       }, function (e) { fail('parse failed ' + e); });
