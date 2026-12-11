@@ -705,6 +705,14 @@
       function homeIcon(name) {
         return '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">' + HOME_ICONS[name] + '</svg>';
       }
+      function animateChange(element, offsetX, offsetY) {
+        if (!element.animate || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        element.getAnimations().forEach(animation => animation.cancel());
+        element.animate([
+          { transform: "translate(" + offsetX + "px," + offsetY + "px)", opacity: 0.65 },
+          { transform: "translate(0,0)", opacity: 1 }
+        ], { duration: 220, easing: "ease-out" });
+      }
       function renderHome() {
         const el = $("#view-home");
         const today = todayIso();
@@ -770,6 +778,9 @@
           $("#" + id)?.addEventListener("click", () => {
             viewWeek = week === currentWeek ? null : week;
             renderHome();
+            const direction = (week ?? currentWeek) > w.week ? -1 : 1;
+            animateChange($(".week-copy", el), direction * 12, 0);
+            animateChange($(".week-picture", el), direction * 12, 0);
             const control = $("#" + id);
             (control && !control.disabled ? control : $("#week-heading")).focus({ preventScroll: true });
           });
@@ -856,8 +867,12 @@
         const td = $("#lg-today"); if (td) td.addEventListener("click", () => { logDate = todayIso(); renderLog(); });
         $$("[data-step]", el).forEach((b) => b.addEventListener("click", () => {
           const p = b.dataset.step.split(","); const k = p[0], d = Number(p[1]);
-          draft[k] = Math.max(0, (draft[k] || 0) + d);
-          $("#v-" + k).textContent = faNum(draft[k]);
+          const previous = Number(draft[k]) || 0;
+          draft[k] = Math.max(0, previous + d);
+          if (draft[k] === previous) return;
+          const value = $("#v-" + k);
+          value.textContent = faNum(draft[k]);
+          animateChange(value, 0, d * 7);
         }));
         $$("[data-supp]", el).forEach((c) => c.addEventListener("change", () => {
           const name = DB.supplements[Number(c.dataset.supp)];
@@ -1138,7 +1153,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.11.1';
+      const APP_VERSION = '2026.12.11.2';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
