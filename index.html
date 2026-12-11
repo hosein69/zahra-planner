@@ -845,7 +845,7 @@
             '<p class="f" id="scale-mood">حال‌و‌هوای کلی</p>' + scaleHTML("mood", draft.mood, "خیلی بد", "عالی") +
             '<p class="f" id="scale-stress">استرس</p>' + scaleHTML("stress", draft.stress, "آرام", "خیلی زیاد") +
             '<p class="f" id="scale-energy">انرژی</p>' + scaleHTML("energy", draft.energy, "خالی", "پرانرژی") +
-            '<label class="f" for="f-mindnote">یادداشت ذهنی</label><textarea id="f-mindnote" placeholder="امروز چه فکری ذهنت را مشغول کرده؟">' + esc(draft.mindNote) + "</textarea>" +
+            '<label class="f" for="f-mindnote">یادداشت ذهنی</label><textarea id="f-mindnote" placeholder="امروز چه اتفاقی افتاد؟ آن لحظه چه فکری از ذهنت گذشت و چه حسی داشتی؟">' + esc(draft.mindNote) + "</textarea>" +
           '</div>' +
 
           '<div class="card"><div class="domain-t"><span class="swatch" style="background:#8E6BA8"></span>روحی</div>' +
@@ -1153,7 +1153,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.11.2';
+      const APP_VERSION = '2026.12.11.3';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1397,10 +1397,25 @@
       }
 
       /* ================= Guide ================= */
+      function psychologyCard() {
+        return `<section class="card"><h2>وقتی ذهنت شلوغ است</h2>
+          <p>زهرا جان، کدام جمله امروز به حالت نزدیک‌تر است؟</p>
+          <details><summary>«منتظر جوابم و ذهنم جلوتر می‌رود.»</summary>
+            <p>روی کاغذ دو خط بنویس. در خط اول فقط چیزی را که می‌دانی بنویس، مثلاً «جواب آزمایش هنوز نیامده». در خط دوم بنویس ذهنت چه حدسی می‌زند، مثلاً «نکند مشکلی پیش آمده باشد».</p>
+            <p>حالا یک جمله پیدا کن که با دانسته‌هایت جور باشد. مثلاً «انتظار برایم سخت است. جواب که رسید، سؤالم را از پزشکم می‌پرسم.» جمله‌ای را انتخاب کن که خودت باورش داری.</p>
+            <p class="small muted">برگرفته از روش ثبت فکر در کتاب گرین‌برگر و پادسکی. <a href="https://www.guilford.com/books/Mind-Over-Mood/Greenberger-Padesky/9781462520428" target="_blank" rel="noopener" lang="en" dir="ltr">Mind Over Mood</a></p>
+          </details>
+          <details><summary>«امروز با خودم سخت‌گیرم.»</summary>
+            <p>فرض کن دوستی که دوستش داری همین امروز تو را گذرانده و می‌گوید «از کارهایم عقب افتادم». چه جوابی به او می‌دهی؟ همان جمله را یک بار با اسم خودت بگو.</p>
+            <p>مثلاً «زهرا جان، امروز خسته بودی. دوست داری یکی از کارها را با هم سبک‌تر کنیم؟» اگر کمک می‌خواهی، یک درخواست مشخص انتخاب کن، مثل «می‌شود امشب شام را تو آماده کنی؟»</p>
+            <p class="small muted">با الهام از تمرین‌های مهربانی با خودِ کریستین نف و کریستوفر گرمر. <a href="https://www.guilford.com/books/The-Mindful-Self-Compassion-Workbook/Neff-Germer/9781462526789" target="_blank" rel="noopener" lang="en" dir="ltr">The Mindful Self-Compassion Workbook</a></p>
+          </details></section>`;
+      }
       function renderGuide() {
         const el = $("#view-guide");
         el.innerHTML =
           '<h1 style="font-size:1.35rem;margin-bottom:12px">راهنمای بارداری سالم</h1>' +
+          psychologyCard() +
           bookHTML() +
           nauseaHTML() +
           '<div class="card" id="install-card-guide">' + installCardHTML() + '</div>' +
@@ -1766,19 +1781,19 @@
         renderer.outputColorSpace = THREE.SRGBColorSpace;
         wrap.appendChild(renderer.domElement);
         const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0xF8E9D2);
-        scene.fog = new THREE.Fog(0xF8E9D2, 7, 12);
+        scene.background = new THREE.Color(0xD9CDD9);
+        scene.fog = new THREE.Fog(0xD9CDD9, 7, 12);
         const camera = new THREE.PerspectiveCamera(38, 1, 0.1, 100);
-        scene.add(new THREE.HemisphereLight(0xFFFFFF, 0xA89A88, 0.7));
+        scene.add(new THREE.HemisphereLight(0xFFF2EA, 0x776578, 0.85));
         const key = new THREE.DirectionalLight(0xFFFFFF, 1.7);
-        key.position.set(1.2, 5, 2); key.castShadow = true;
+        key.position.set(2.2, 3.3, 2.8); key.castShadow = true;
         key.shadow.mapSize.set(1024, 1024);
         key.shadow.camera.left = -2; key.shadow.camera.right = 2; key.shadow.camera.top = 3; key.shadow.camera.bottom = -1;
         key.shadow.bias = -0.0005;
         scene.add(key);
         const fill = new THREE.DirectionalLight(0xDCE8FF, 0.45);
         fill.position.set(-2.5, 1.5, 2.5); scene.add(fill);
-        const rim = new THREE.DirectionalLight(0xE8F0FF, 0.35);
+        const rim = new THREE.DirectionalLight(0xE9D8EF, 0.65);
         rim.position.set(-3, 2.5, -2.5); scene.add(rim);
         const ground = new THREE.Mesh(new THREE.CircleGeometry(2.4, 48), new THREE.ShadowMaterial({ opacity: 0.12 }));
         ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
@@ -1786,7 +1801,7 @@
         disc.rotation.x = -Math.PI / 2; disc.position.y = -0.002; disc.receiveShadow = true; scene.add(disc);
 
         const skinTex = ftSkinTexture();
-        const skin = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.48, clearcoat: 0.35, clearcoatRoughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xFFD9B0), sheenRoughness: 0.6 });
+        const skin = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.68, clearcoat: 0.06, clearcoatRoughness: 0.55, sheen: 0.4, sheenColor: new THREE.Color(0xFFD9B0), sheenRoughness: 0.6 });
         const hairM = ftMat(0x2B2118, { rough: 0.5 });
         const topM = new THREE.MeshStandardMaterial({ map: ftStripesTexture(), roughness: 0.7, transparent: true, opacity: 0.55 });
         const skirtM = new THREE.MeshStandardMaterial({ map: ftFloralTexture(), roughness: 0.75, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
@@ -1831,7 +1846,7 @@
           topGeo.computeVertexNormals();
         })();
         const top = add(new THREE.Mesh(topGeo, topM), 0, 1.17, 0);
-        const bellyMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.45, clearcoat: 0.4, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xFFD9B0), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
+        const bellyMat = new THREE.MeshPhysicalMaterial({ map: skinTex, roughness: 0.64, clearcoat: 0.08, clearcoatRoughness: 0.5, sheen: 0.5, sheenColor: new THREE.Color(0xFFD9B0), transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
         const belly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), bellyMat), 0, 0.99, 0.03);
         const lowerBelly = add(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), bellyMat), 0, 0.9, 0.03);
         lowerBelly.scale.set(0.06, 0.06, 0.055);
@@ -1995,6 +2010,7 @@
         fetusGLBWrap.position.set(0, 0.99, 0.03);
         fetusGLBWrap.visible = false;
         scene.add(fetusGLBWrap);
+        const movingMeshes = [];
         let fetusGLB = null;
         try {
           import('./loaders/GLTFLoader.js').then(function (m) {
@@ -2003,7 +2019,34 @@
             for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
             new m.GLTFLoader().parse(buf.buffer, '', function (g) {
               const model = g.scene;
-              model.traverse(function (o) { if (o.isMesh) { o.castShadow = true; o.renderOrder = 1; if (o.material) { o.material.clippingPlanes = [glbClip]; o.material.clipShadows = true; } } });
+              model.traverse(function (mesh) {
+                if (!mesh.isMesh) return;
+                mesh.castShadow = true;
+                mesh.receiveShadow = true;
+                mesh.renderOrder = 1;
+                const material = mesh.material;
+                material.metalness = 0;
+                material.roughness = 0.78;
+                material.normalScale.setScalar(0.75);
+                material.clippingPlanes = [glbClip];
+                material.clipShadows = true;
+
+                // A small flexion of the lower body, blended out before the chest.
+                const geometry = mesh.geometry;
+                const rest = geometry.getAttribute('position');
+                const flex = rest.clone();
+                for (let i = 0; i < rest.count; i++) {
+                  const y = rest.getY(i), z = rest.getZ(i);
+                  const weight = THREE.MathUtils.smoothstep(0.35 - y, 0, 0.55);
+                  const angle = 0.09 * weight;
+                  const dy = y - 0.2;
+                  flex.setY(i, 0.2 + dy * Math.cos(angle) - z * Math.sin(angle));
+                  flex.setZ(i, dy * Math.sin(angle) + z * Math.cos(angle));
+                }
+                geometry.morphAttributes.position = [flex];
+                mesh.updateMorphTargets();
+                movingMeshes.push(mesh);
+              });
               model.position.set(0, -0.15, 0.05);
               model.rotation.y = 0.15;
               fetusGLBWrap.add(model);
@@ -2079,6 +2122,8 @@
           requestAnimationFrame(tick);
           if (document.hidden || !document.querySelector('#view-fetus.on')) return;
           const time = performance.now() / 1000;
+          const elapsed = Math.min(0.05, time - (tick.lastTime ?? time));
+          tick.lastTime = time;
           const m = Math.max(1, Math.min(9, Math.round(ftCur)));
           ftDirty = false;
           ftCur += (ftTarget - ftCur) * 0.15;
@@ -2089,21 +2134,24 @@
           belly.scale.x *= 1 + 0.012 * breath; belly.scale.z *= 1 + 0.016 * breath;
           const hr = FT_MONTH_HR[m - 1] / 60;
           const beat = Math.pow(Math.max(0, Math.sin(time * Math.PI * 2 * hr)), 6);
-          glow.intensity = ftHeartOn ? 0.7 + 1.1 * beat : 0.7;
+          glow.intensity = ftHeartOn ? 0.48 + 0.09 * beat : 0.48;
           if (ftKickT < 0 && time > ftNextKick) { ftKickT = 0; ftNextKick = time + 6 + Math.random() * 8; ftLastKick = 'همین حالا'; }
+          let flexion = 0;
           if (ftKickT >= 0) {
-            ftKickT += 1 / 60;
+            ftKickT += elapsed;
             const pp = ftKickT / 0.7;
             if (pp >= 1) { ftKickT = -1; fetus.rotation.z = -0.2; fetus.position.y = 0.99; fetusGLBWrap.rotation.z = -0.2; fetusGLBWrap.position.y = 0.99; }
             else {
-              const env = Math.sin(pp * Math.PI);
-              fetus.rotation.z = -0.2 + env * 0.15;
-              fetus.position.y = 0.99 + env * 0.012;
-              fetusGLBWrap.rotation.z = -0.2 + env * 0.15;
-              fetusGLBWrap.position.y = 0.99 + env * 0.012;
+              const env = Math.sin(pp * Math.PI) ** 2;
+              flexion = env;
+              fetus.rotation.z = -0.2 + env * 0.045;
+              fetus.position.y = 0.99 + env * 0.004;
+              fetusGLBWrap.rotation.z = -0.2 + env * 0.045;
+              fetusGLBWrap.position.y = 0.99 + env * 0.004;
               belly.scale.x *= 1 + 0.02 * env; belly.scale.z *= 1 + 0.025 * env;
             }
           }
+          movingMeshes.forEach(mesh => { mesh.morphTargetInfluences[0] = flexion; });
           fHeadGroup.rotation.y = 0.18 * Math.sin(time * 0.35);
           fluidDots.rotation.y = time * 0.05;
           if (time - (tick._live || 0) > 1) {
@@ -2128,11 +2176,11 @@
         resize();
         applyMonth(ftCur);
         tick();
-        return { renderer: renderer, scene: scene, camera: camera, orbit: orbit, belly: belly, womb: womb, bellyMat: bellyMat, wombMat: wombMat, top: top, skirt: skirt, topM: topM, skirtM: skirtM, zahra: zahra, disc: disc, ground: ground, fetusGLBWrap: fetusGLBWrap, resize: resize };
+        return { renderer: renderer, scene: scene, camera: camera, orbit: orbit, belly: belly, womb: womb, bellyMat: bellyMat, wombMat: wombMat, top: top, skirt: skirt, topM: topM, skirtM: skirtM, zahra: zahra, disc: disc, ground: ground, fluid: fluid, fluidDots: fluidDots, fetusGLBWrap: fetusGLBWrap, resize: resize };
       }
       function fetusHTML() {
         return '<h1 style="font-size:1.35rem;margin-bottom:6px">رشد جنین در ۹ ماه — سه‌بعدی</h1>' +
-          '<p class="muted small" style="margin-top:0">زهرا را از هر نما ببین؛ با انگشت بچرخان، با دو انگشت یا چرخ موس زوم کن و با درجه، ماه‌ها را ورق بزن. جنین نفس می‌کشد، قلبش می‌زند و گاهی لگد می‌زند.</p>' +
+          '<p class="muted small" style="margin-top:0">مدل را با یک انگشت بچرخان و با دو انگشت بزرگ کن. اندازه با انتخاب ماه تغییر می‌کند. حرکت‌ها و ضربان، نمونه‌های آموزشی‌اند.</p>' +
           '<div class="card"><div class="ft3d-wrap" id="ft3d"><div class="ft3d-badge" id="ft-badge">ماه ۵</div></div>' +
           '<div id="ft-live" class="small muted" style="margin-top:10px">تنفس مادر • ضربان جنین ۱۴۲ در دقیقه • آخرین لگد: هنوز نه</div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:14px"><span class="ft-month" id="ft-month-label">ماه ۵</span>' +
@@ -2183,6 +2231,7 @@
         if (!ft) return;
         ftDirty = true;
         if (name === 'face' && !ft.zahra.visible) {
+          ft.displayMode = 'half'; ft.womb.visible = true; ft.fluid.visible = true; ft.fluidDots.visible = true;
           ft.zahra.visible = true; ft.disc.visible = true; ft.ground.visible = true; ft.belly.visible = true; ft.top.visible = true; ft.skirt.visible = true;
           ft.bellyMat.opacity = 0.5; ft.wombMat.opacity = 0.42; ft.topM.opacity = 0.55; ft.skirtM.opacity = 0.55;
           const opEl = document.querySelector('#ft-op'); if (opEl) opEl.value = '0.5';
@@ -2225,6 +2274,10 @@
         });
         document.querySelectorAll('[data-xray]').forEach(function (b) { b.addEventListener('click', function () {
           const mode = b.getAttribute('data-xray');
+          ft.displayMode = mode;
+          ft.womb.visible = mode !== 'only';
+          ft.fluid.visible = mode !== 'only';
+          ft.fluidDots.visible = mode !== 'only';
           document.querySelectorAll('[data-xray]').forEach(function (x) { x.classList.toggle('on', x === b); });
           const opEl = document.querySelector('#ft-op');
           let bo = 0.5, wo = 0.28, co = 0.55, showBelly = true, showClothes = true;
@@ -2232,8 +2285,10 @@
           if (mode === 'half') { bo = 0.5; wo = 0.42; co = 0.55; }
           if (mode === 'glass') { bo = 0.12; wo = 0.12; co = 0.18; }
           if (mode === 'only') { bo = 0.12; wo = 0.45; co = 0; showBelly = false; showClothes = false; }
-          if (ft) { ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.ground.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co;
-            if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = 0.75; ft.orbit.tTheta = 0; ft.orbit.tPhi = 1.3; }
+          if (ft) {
+            if (showClothes && !ft.zahra.visible) { ft.orbit.tR = 3.6; ft.orbit.tY = 1.02; }
+            ft.zahra.visible = showClothes; ft.disc.visible = showClothes; ft.ground.visible = showClothes; ft.belly.visible = showBelly; ft.top.visible = showClothes; ft.skirt.visible = showClothes; ft.bellyMat.opacity = bo; ft.wombMat.opacity = wo; ft.topM.opacity = co; ft.skirtM.opacity = co;
+            if (mode === 'only') { ft.orbit.tY = 0.99; ft.orbit.tR = Math.max(0.37, 0.57 * ftFetusScale(ftCur)); ft.orbit.tTheta = 0.72; ft.orbit.tPhi = 1.42; }
             if (mode === 'skin') { ft.orbit.tY = 1.02; ft.orbit.tR = 3.6; ft.orbit.tTheta = 0.4; ft.orbit.tPhi = 1.22; } }
           if (opEl) opEl.value = String(bo);
           ftDirty = true;
@@ -2256,6 +2311,16 @@
         const sl = document.querySelector('#ft-month');
         if (sl) sl.value = String(ftTarget);
         bindFetusUI();
+        const firstVisit = !ft.displayMode;
+        const mode = ft.displayMode || 'only';
+        el.querySelector('[data-xray="' + mode + '"]').click();
+        if (firstVisit) {
+          const orbit = ft.orbit;
+          orbit.r = orbit.tR;
+          orbit.phi = orbit.tPhi;
+          orbit.theta = orbit.tTheta;
+          orbit.target.y = orbit.tY;
+        }
         ftInfo(ftTarget);
       }
 
