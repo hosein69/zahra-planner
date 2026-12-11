@@ -713,6 +713,40 @@
           { transform: "translate(0,0)", opacity: 1 }
         ], { duration: 220, easing: "ease-out" });
       }
+      function dailyCheckInHTML(today) {
+        const last = Object.keys(DB.logs).filter(day => day < today).sort().pop();
+        const returning = last && diffDays(last, today) >= 4;
+        const labels = ["خیلی بد", "بد", "معمولی", "خوب", "خیلی خوب"];
+        return '<section class="card" aria-labelledby="quick-mood-title"><h2 id="quick-mood-title">' +
+          (returning ? 'خوش برگشتی زهرا جان. امروز حالت چطور است؟' : 'زهرا جان، امروز حالت چطور است؟') +
+          '</h2><p class="small muted">' + (returning ? 'از همین امروز شروع کن. ' : '') +
+          'با لمس یک گزینه، فقط حال امروزت ثبت می‌شود.</p><div class="chips">' +
+          labels.map((label, i) => '<button type="button" class="chip" data-quick-mood="' + (i + 1) + '">' + label + '</button>').join("") +
+          '</div></section>';
+      }
+      function downloadCheckInReminder() {
+        const clock = $("#checkin-time");
+        if (!clock.reportValidity()) return;
+        const [hour, minute] = clock.value.split(":").map(Number);
+        const start = new Date();
+        start.setHours(hour, minute, 0, 0);
+        if (start <= new Date()) start.setDate(start.getDate() + 1);
+        const pad = n => String(n).padStart(2, "0");
+        const localStart = start.getFullYear() + pad(start.getMonth() + 1) + pad(start.getDate()) +
+          "T" + pad(hour) + pad(minute) + "00";
+        const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+        const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Zahra Planner//FA",
+          "BEGIN:VEVENT", "UID:daily-checkin@zahra-planner.hosein69.github.io", "DTSTAMP:" + stamp,
+          "DTSTART:" + localStart, "DURATION:PT1M", "RRULE:FREQ=DAILY", "SUMMARY:یک دقیقه برای خودم",
+          "URL:https://hosein69.github.io/zahra-planner/", "DESCRIPTION:https://hosein69.github.io/zahra-planner/",
+          "BEGIN:VALARM", "TRIGGER:PT0M", "ACTION:DISPLAY", "DESCRIPTION:یک دقیقه برای خودم",
+          "END:VALARM", "END:VEVENT", "END:VCALENDAR", ""];
+        const url = URL.createObjectURL(new Blob([lines.join("\r\n")], {type: "text/calendar;charset=utf-8"}));
+        const link = document.createElement("a");
+        link.href = url; link.download = "daily-checkin.ics"; link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+        toast("فایل یادآور آماده شد؛ آن را در تقویمت باز و ذخیره کن.");
+      }
       function renderHome() {
         const el = $("#view-home");
         const today = todayIso();
@@ -735,6 +769,7 @@
           '<header class="page-intro home-intro"><h1>سلام زهرا جان</h1>' +
           '<time datetime="' + today + '" class="date-pill">' + homeIcon("calendar") + fmtJ(today, true) + '</time></header>' +
           (snackDue() ? snackBannerHTML() : "") +
+          (!todayLog?.mood ? dailyCheckInHTML(today) : "") +
           '<div class="home-grid">' +
             '<section class="card week-card" aria-labelledby="week-heading">' +
               '<div class="week-hero"><div class="week-copy">' +
@@ -767,9 +802,28 @@
             tipCardHTML() +
             (mile ? '<div class="card note-card"><h2>در این بازه از بارداری</h2><p><b>' + esc(mile[2]) + '</b> · هفتهٔ ' + faNum(mile[0]) + ' تا ' + faNum(mile[1]) + '</p><p class="muted">' + esc(mile[3]) + '</p>' +
               '<button type="button" class="btn ghost sm" data-mile="' + MILESTONES.indexOf(mile) + '">افزودن به تقویم من</button></div>' : '') +
+            '<details class="card"><summary>یادآور روزانه در تقویم گوشی</summary><p class="small muted">ساعتی را انتخاب کن که معمولاً یک دقیقه برای خودت داری. فایل را در تقویم گوشی باز و ذخیره کن تا یادآور روزانه با عنوان «یک دقیقه برای خودم» اضافه شود.</p>' +
+            '<label class="f" for="checkin-time">ساعت دلخواه</label><input id="checkin-time" type="time" required value="20:00"><button type="button" class="btn ghost sm" id="checkin-reminder">دریافت فایل یادآور</button></details>' +
             poemCardHTML() +
             '<div class="card lullaby-card"><h2>لالایی برای کوچولو</h2><button type="button" class="btn line sm" id="home-lala">گنجشک لالا</button></div>' +
           '</div><p class="small muted">اندازه‌ها میانگین‌های آموزشی‌اند (ACOG و NHS)؛ هر بچه با ریتم خودش رشد می‌کند. این پلنر جای پزشک تو را نمی‌گیرد.</p>';
+        $("#checkin-reminder").addEventListener("click", downloadCheckInReminder);
+        $$("[data-quick-mood]", el).forEach(button => button.addEventListener("click", () => {
+          if (today !== todayIso()) { renderHome(); return; }
+          try {
+            const stored = JSON.parse(localStorage.getItem(LS_KEY) || "null");
+            if (stored && stored._ts > (DB._ts || 0)) DB = Object.assign(DB, stored);
+            if (DB.logs[today]?.mood) { renderHome(); toast("حال امروز قبلاً ثبت شده است."); return; }
+            const next = { ...DB, _ts: Date.now(), logs: { ...DB.logs,
+              [today]: { ...DB.logs[today], mood: Number(button.dataset.quickMood) } } };
+            localStorage.setItem(LS_KEY, JSON.stringify(next));
+            DB = next;
+          } catch (error) { toast("ذخیره انجام نشد؛ دوباره تلاش کن."); return; }
+          scheduleCloudPush();
+          renderHome();
+          $("#home-goto-log").focus({preventScroll: true});
+          toast("حال امروزت ثبت شد.");
+        }));
         snackBindBanner(el);
         $("#home-goto-log").addEventListener("click", () => { logDate = todayIso(); showView("log", true); });
         $("#home-goto-cal").addEventListener("click", () => showView("cal", true));
@@ -944,7 +998,7 @@
             (e.time ? '<div class="small muted">ساعت ' + faNum(e.time) + "</div>" : "") + (e.note ? '<div class="small">' + esc(e.note) + "</div>" : "") + '</div>' +
             '<button type="button" class="btn line sm" data-evdel="' + e.id + '">حذف</button></div>').join("")
             : '<p class="muted" style="margin:0">برای این روز رویدادی ثبت نشده است.</p>') +
-          (dayLog ? '<p class="small" style="margin-top:10px">ثبت روزانهٔ این روز: آب ' + faNum(dayLog.water || 0) + ' لیوان' + (dayLog.mood ? ' · حال ' + faNum(dayLog.mood) + ' از ۵' : "") + (dayLog.weight ? ' · وزن ' + faDec(dayLog.weight, 1) + ' کیلو' : "") + '</p>' : "") +
+          (dayLog ? '<p class="small" style="margin-top:10px">ثبت روزانهٔ این روز' + (dayLog.water != null ? ' · آب ' + faNum(dayLog.water) + ' لیوان' : '') + (dayLog.mood ? ' · حال ' + faNum(dayLog.mood) + ' از ۵' : "") + (dayLog.weight ? ' · وزن ' + faDec(dayLog.weight, 1) + ' کیلو' : "") + '</p>' : "") +
           '<h3 style="margin-top:16px">رویداد تازه</h3>' +
           '<label class="f" for="ev-title">عنوان</label><input type="text" id="ev-title" placeholder="مثلاً ویزیت پزشک" />' +
           '<div class="row2"><div><label class="f" for="ev-kind">نوع</label><select id="ev-kind">' +
@@ -1153,7 +1207,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.11.3';
+      const APP_VERSION = '2026.12.11.4';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
