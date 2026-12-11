@@ -1,8 +1,8 @@
 /* Zahra planner service worker: app-shell caching.
-   index.html and version.txt are always network-first so auto-update keeps
+   App HTML, styles, manifest, and version metadata are always network-first so auto-update keeps
    working; everything else is cache-first (audio, icons) and cached on demand. */
 const CACHE = "zahra-planner-v1";
-const NETWORK_FIRST = ["index.html", "version.txt", "manifest.json"];
+const NETWORK_FIRST = ["index.html", "version.txt", "manifest.json", "planner.css"];
 
 self.addEventListener("install", (e) => { self.skipWaiting(); });
 
@@ -23,8 +23,10 @@ self.addEventListener("fetch", (e) => {
     e.respondWith(
       fetch(e.request, { cache: "no-store" })
         .then((res) => {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
+          if (res.ok) {
+            const copy = res.clone();
+            caches.open(CACHE).then((c) => c.put(e.request, copy));
+          }
           return res;
         })
         .catch(() => caches.match(e.request))
