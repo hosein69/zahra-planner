@@ -264,6 +264,9 @@
       .ft-month { font-size: 1.5rem; font-weight: 800; color: #7A2E0E; white-space: nowrap; }
       .ft-slider { width: 100%; accent-color: #FF6F23; }
       .ft-presets { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
+      .native-install.btn { display: none; }
+      .install-ready .native-install.btn { display: inline-flex; }
+      :is(.app-window,.install-complete) :is(.setup-install,.install-area) { display: none; }
     </style>
     <link rel="stylesheet" href="planner.css" />
   </head>
@@ -394,6 +397,14 @@
         </main>
       </div>
     </div>
+    <dialog id="cinema" aria-labelledby="cinema-title">
+      <form method="dialog" class="head-row"><h2 id="cinema-title">سینمای کوچولو</h2><button class="icon-btn" aria-label="بستن ویدئو" autofocus>×</button></form>
+      <label class="f" for="film-choice">ویدئوی رشد جنین</label>
+      <select id="film-choice"></select>
+      <div id="film-screen"></div>
+      <p class="small muted">پخش به اینترنت و دسترسی به یوتیوب نیاز دارد.</p>
+      <a id="film-link" target="_blank" rel="noopener">تماشا در یوتیوب</a>
+    </dialog>
     <div class="toast" id="toast" role="status"></div>
 
 
@@ -595,13 +606,41 @@
       function toast(msg) { const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("show"), 2200); }
 
       /* ================= Install guide (add to home screen) ================= */
+      let installPrompt = null;
+      const root = document.documentElement;
+      const standalone = matchMedia("(display-mode: standalone)");
+      function updateInstallState() {
+        root.classList.toggle("app-window", standalone.matches || navigator.standalone === true);
+        root.classList.toggle("install-ready", !!installPrompt);
+      }
+      window.addEventListener("beforeinstallprompt", event => {
+        event.preventDefault();
+        installPrompt = event;
+        updateInstallState();
+      });
+      window.addEventListener("appinstalled", () => {
+        installPrompt = null;
+        updateInstallState();
+        root.classList.add("install-complete");
+        toast("پلنر نصب شد. از آیکون آن روی گوشی بازش کن.");
+      });
+      standalone.addEventListener?.("change", updateInstallState);
+      updateInstallState();
+      document.addEventListener("click", async event => {
+        if (!event.target.closest("[data-install-planner]") || !installPrompt) return;
+        const prompt = installPrompt;
+        installPrompt = null;
+        updateInstallState();
+        try {
+          await prompt.prompt();
+          await prompt.userChoice;
+        } catch (_) { toast("از راهنمای نصب همین بخش استفاده کن."); }
+      });
       function installCardHTML() {
-        return '<h2>نصب پلنر روی گوشی</h2>' +
-          '<p class="muted" style="margin-top:0">پلنر را مثل یک اپ واقعی به صفحهٔ اصلی گوشی‌ات اضافه کن تا با یک لمس و تمام‌صفحه باز شود؛ بدون نیاز به فروشگاه برنامه.</p>' +
-          '<h3 style="margin-top:14px">اندروید (مرورگر کروم)</h3>' +
-          '<ul class="tight"><li>منوی سه‌نقطه (⋮) بالای مرورگر را بزن.</li><li>گزینهٔ «نصب برنامه» یا «افزودن به صفحهٔ اصلی» را انتخاب کن.</li><li>«نصب» را تأیید کن؛ آیکون قلب نارنجی پلنر روی صفحهٔ اصلی می‌نشیند.</li></ul>' +
-          '<h3>آیفون (مرورگر سافاری)</h3>' +
-          '<ul class="tight"><li>دکمهٔ اشتراک‌گذاری (مربع با پیکان رو به بالا) را بزن.</li><li>در فهرست، «افزودن به صفحهٔ اصلی» (Add to Home Screen) را انتخاب کن.</li><li>«افزودن» را بزن؛ پلنر مثل یک اپ مستقل با آیکون خودش باز می‌شود.</li></ul>';
+        return '<button type="button" class="btn block native-install" data-install-planner>نصب روی گوشی</button>' +
+          '<p>اگر لینک را در پیام‌رسان یا داخل ChatGPT باز کرده‌ای، از منوی آن «باز کردن در مرورگر» را بزن.</p>' +
+          '<p><b>اندروید</b> · در Chrome، منوی سه‌نقطه ← «افزودن به صفحهٔ اصلی» یا «نصب برنامه» ← «نصب».</p>' +
+          '<p><b>آیفون</b> · در Safari، اشتراک‌گذاری ← «افزودن به صفحهٔ اصلی». اگر «باز کردن به‌عنوان برنامهٔ وب» را دیدی، آن را روشن کن و «افزودن» را بزن.</p>';
       }
 
       /* ================= Setup ================= */
@@ -638,7 +677,7 @@
           $("#setup-date-label").textContent = setupMode === "due" ? "موعد زایمان که پزشک گفته (تقویم شمسی)" : "اولین روز آخرین قاعدگی (تقویم شمسی)";
         }));
         $("#install-card-setup").innerHTML = installCardHTML();
-        $("#setup-illustration").innerHTML = fetusSVG(4);
+        $("#setup-illustration").innerHTML = nursery;
         $("#su-save").addEventListener("click", () => {
           const today = todayIso();
           let lmpIso, dueIso;
@@ -713,15 +752,58 @@
           { transform: "translate(0,0)", opacity: 1 }
         ], { duration: 220, easing: "ease-out" });
       }
+      const nursery = `<div class="nursery" aria-hidden="true">
+        <div class="moon"></div><span class="stars">✦</span>
+        <div class="bundle"><div class="blanket"></div>
+          <div class="face"><i class="curl"></i><i class="eyes"></i><i class="smile"></i></div>
+        </div><div class="cloud"></div></div>`;
+      const growthFilms = [
+        {end:9, title:"هفته‌های ۱ تا ۹", id:"4l9GE_eaMSs"},
+        {end:14, title:"هفته‌های ۱۰ تا ۱۴", id:"sivegxcp2Bk"},
+        {end:20, title:"هفته‌های ۱۵ تا ۲۰", id:"VsjcqkOjp0U"},
+        {end:42, title:"مرور سه‌بعدی رشد جنین", id:"jXsFHhSwrvU"}
+      ];
+      function openCinema(week) {
+        const dialog = $("#cinema");
+        const select = $("#film-choice");
+        select.innerHTML = growthFilms.map(film => '<option value="' + film.id + '">' + film.title + '</option>').join("");
+        select.value = growthFilms.find(film => week <= film.end).id;
+        function loadFilm() {
+          const film = growthFilms.find(item => item.id === select.value);
+          const frame = document.createElement("iframe");
+          frame.title = film.title;
+          frame.allow = "encrypted-media; picture-in-picture; fullscreen";
+          frame.allowFullscreen = true;
+          frame.referrerPolicy = "strict-origin-when-cross-origin";
+          frame.src = "https://www.youtube-nocookie.com/embed/" + film.id + "?playsinline=1";
+          $("#film-screen").replaceChildren(frame);
+          $("#film-link").href = "https://www.youtube.com/watch?v=" + film.id;
+        }
+        select.onchange = loadFilm;
+        dialog.onclose = () => $("#film-screen").replaceChildren();
+        loadFilm();
+        dialog.showModal();
+      }
+      function recentDays(today) {
+        const buttons = Array.from({length:7}, (_, index) => {
+          const day = addDaysIso(today, index - 6);
+          const recorded = !!DB.logs[day];
+          const label = fmtJ(day, true) + (recorded ? "، ثبت شده" : "، بدون ثبت");
+          return '<button type="button" data-log-day="' + day + '" aria-label="' + label + '"' +
+            (day === today ? ' aria-current="date"' : '') + '><span>' + WEEKDAYS[parseIso(day).getDay()][0] +
+            '</span><b>' + faNum(isoToJalali(day).jd) + '</b><small>' + (recorded ? '✓' : 'ـ') + '</small></button>';
+        });
+        return '<div class="days" role="group" aria-label="ثبت هفت روز اخیر">' + buttons.join("") + '</div>';
+      }
       function dailyCheckInHTML(today) {
         const last = Object.keys(DB.logs).filter(day => day < today).sort().pop();
         const returning = last && diffDays(last, today) >= 4;
         const labels = ["خیلی بد", "بد", "معمولی", "خوب", "خیلی خوب"];
-        return '<section class="card" aria-labelledby="quick-mood-title"><h2 id="quick-mood-title">' +
-          (returning ? 'خوش برگشتی زهرا جان. امروز حالت چطور است؟' : 'زهرا جان، امروز حالت چطور است؟') +
+        return '<section class="card mood-card" aria-labelledby="quick-mood-title"><h2 id="quick-mood-title">' +
+          (returning ? 'خوش برگشتی زهرا جان. امروز حالت چطور است؟' : 'امروز حالت چطور است؟') +
           '</h2><p class="small muted">' + (returning ? 'از همین امروز شروع کن. ' : '') +
           'با لمس یک گزینه، فقط حال امروزت ثبت می‌شود.</p><div class="chips">' +
-          labels.map((label, i) => '<button type="button" class="chip" data-quick-mood="' + (i + 1) + '">' + label + '</button>').join("") +
+          labels.map((label, i) => '<button type="button" class="chip" data-quick-mood="' + (i + 1) + '">' + '<span aria-hidden="true">' + ["😞","🙁","😐","🙂","😊"][i] + '</span>' + label + '</button>').join("") +
           '</div></section>';
       }
       function downloadCheckInReminder() {
@@ -761,7 +843,6 @@
         const upcoming = DB.events.filter((e) => e.date >= today).sort((a, b) => (a.date + (a.time || "")).localeCompare(b.date + (b.time || ""))).slice(0, 3);
         const mile = MILESTONES.find((m) => info.week >= m[0] && info.week <= m[1]);
         const metrics = [
-          ["water", "آب", todayLog?.water != null ? faNum(todayLog.water) + " لیوان" : "—"],
           ["mood", "حال‌و‌هوا", todayLog?.mood ? faNum(todayLog.mood) + " از ۵" : "—"],
           ["kicks", "حرکت جنین", todayLog?.kicks != null ? faNum(todayLog.kicks) + " حرکت" : "—"]
         ];
@@ -769,19 +850,20 @@
           '<header class="page-intro home-intro"><h1>سلام زهرا جان</h1>' +
           '<time datetime="' + today + '" class="date-pill">' + homeIcon("calendar") + fmtJ(today, true) + '</time></header>' +
           (snackDue() ? snackBannerHTML() : "") +
-          (!todayLog?.mood ? dailyCheckInHTML(today) : "") +
           '<div class="home-grid">' +
             '<section class="card week-card" aria-labelledby="week-heading">' +
               '<div class="week-hero"><div class="week-copy">' +
                 '<div class="week-context"><span>' + (isCurrent ? 'هفتهٔ فعلی' : 'مرور هفته‌ها') + '</span><span>سه‌ماههٔ ' + faNum(trimester) + '</span></div>' +
                 '<h2 id="week-heading" tabindex="-1">هفتهٔ ' + faNum(isCurrent ? info.week : w.week) + '</h2>' +
                 (isCurrent ? '<p>روز ' + faNum(info.dayOfWeek + 1) + ' از این هفته</p>' : '') +
-              '</div><div class="week-picture" aria-label="نمای شماتیک رشد جنین">' + fetusSVG(w.stage) + '</div></div>' +
+              '</div><div class="week-picture">' + nursery + '</div></div>' +
+              '<div class="explore"><button type="button" id="watch-film"><span aria-hidden="true">▶</span> ویدئوی رشد</button><button type="button" id="see-model">مدل سه‌بعدی</button><button type="button" id="home-lala">♫ لالایی</button></div>' +
               '<div class="week-body">' +
                 (isCurrent ? '<div class="due-status"><div><strong>' + (info.daysLeft >= 0 ? faNum(info.daysLeft) + ' روز تا موعد زایمان' : faNum(-info.daysLeft) + ' روز از موعد زایمان گذشته') + '</strong><span class="muted">' + fmtJ(info.due) + '</span></div>' +
                   '<progress class="journey-progress" max="100" value="' + progress + '" aria-label="پیشرفت بارداری نسبت به موعد زایمان"></progress></div>' : '') +
                 '<dl class="week-metrics"><div><dt>اندازهٔ تقریبی</dt><dd>' + esc(w.size) + '</dd></div><div><dt>قد</dt><dd>' + fmtLen(w.len) + '</dd></div><div><dt>وزن</dt><dd>' + fmtWeight(w.wt) + '</dd></div></dl>' +
                 '<details class="week-details"><summary>رشد کوچولو و تغییرات تو در این هفته</summary>' +
+                  '<div class="stage-art">' + fetusSVG(w.stage) + '</div>' +
                   '<h3>این هفته چه خبر است؟</h3><p>' + esc(w.dev) + '</p><h3>برای تو، مادر</h3><p>' + esc(w.mom) + '</p></details>' +
                 '<div class="week-actions"><button type="button" class="btn line sm" id="wk-prev"' + (w.week <= 1 ? ' disabled' : '') + '>‹ هفتهٔ قبل</button>' +
                   (isCurrent ? '' : '<button type="button" class="btn ghost sm" id="wk-cur">هفتهٔ فعلی</button>') +
@@ -789,10 +871,14 @@
               '</div>' +
             '</section>' +
             '<div class="home-aside">' +
+              (!todayLog?.mood ? dailyCheckInHTML(today) : "") +
               '<section class="card today-card"><div class="today-heading"><span class="metric-icon">' + homeIcon("log") + '</span><h2>ثبت امروز</h2></div>' +
-                '<p class="small muted">' + (todayLog ? 'آخرین وضعیت ثبت‌شدهٔ امروز' : 'هنوز برای امروز ثبت روزانه‌ای نداری.') + '</p>' +
+                recentDays(today) +
+                '<div class="water-row"><button class="icon-btn" type="button" data-water="-1" aria-label="یک لیوان کمتر" ' + (todayLog?.water > 0 ? '' : 'disabled') + '>−</button>' +
+                  '<div class="water-content"><strong data-metric="water">آب امروز · ' + (todayLog?.water != null ? faNum(todayLog.water) + ' لیوان' : 'ثبت نشده') + '</strong><div class="water-level" aria-hidden="true"><i style="width:' + Math.min(100, (todayLog?.water || 0) * 12.5) + '%"></i></div></div>' +
+                  '<button class="icon-btn" type="button" data-water="1" aria-label="ثبت یک لیوان آب">+</button></div>' +
                 '<dl class="today-metrics">' + metrics.map(([icon, label, value]) =>
-                  '<div><dt><span class="metric-icon metric-' + icon + '">' + homeIcon(icon) + '</span>' + label + '</dt><dd>' + value + '</dd></div>').join("") + '</dl>' +
+                  '<div><dt><span class="metric-icon metric-' + icon + '">' + homeIcon(icon) + '</span>' + label + '</dt><dd data-metric="' + icon + '">' + value + '</dd></div>').join("") + '</dl>' +
                 '<button type="button" class="btn block" id="home-goto-log">' + (todayLog ? 'ویرایش ثبت امروز' : 'ثبت وضعیت امروز') + '</button></section>' +
               '<section class="card upcoming-card"><div class="today-heading"><span class="metric-icon">' + homeIcon("calendar") + '</span><h2>پیشِ رو</h2></div>' +
                 (upcoming.length ? upcoming.map((e) => '<div class="ev-item"><span class="ev-kind">' + KIND_LABEL[e.kind] + '</span><div><b>' + esc(e.title) + '</b><div class="small muted">' + fmtJ(e.date, true) + (e.time ? ' · ساعت ' + faNum(e.time) : '') + '</div></div></div>').join("") :
@@ -804,26 +890,53 @@
               '<button type="button" class="btn ghost sm" data-mile="' + MILESTONES.indexOf(mile) + '">افزودن به تقویم من</button></div>' : '') +
             '<details class="card"><summary>یادآور روزانه در تقویم گوشی</summary><p class="small muted">ساعتی را انتخاب کن که معمولاً یک دقیقه برای خودت داری. فایل را در تقویم گوشی باز و ذخیره کن تا یادآور روزانه با عنوان «یک دقیقه برای خودم» اضافه شود.</p>' +
             '<label class="f" for="checkin-time">ساعت دلخواه</label><input id="checkin-time" type="time" required value="20:00"><button type="button" class="btn ghost sm" id="checkin-reminder">دریافت فایل یادآور</button></details>' +
+          '<details class="card install-area"><summary>نصب روی گوشی</summary>' + installCardHTML() + '</details>' +
             poemCardHTML() +
-            '<div class="card lullaby-card"><h2>لالایی برای کوچولو</h2><button type="button" class="btn line sm" id="home-lala">گنجشک لالا</button></div>' +
           '</div><p class="small muted">اندازه‌ها میانگین‌های آموزشی‌اند (ACOG و NHS)؛ هر بچه با ریتم خودش رشد می‌کند. این پلنر جای پزشک تو را نمی‌گیرد.</p>';
         $("#checkin-reminder").addEventListener("click", downloadCheckInReminder);
-        $$("[data-quick-mood]", el).forEach(button => button.addEventListener("click", () => {
+        $("#watch-film").onclick = () => openCinema(w.week);
+        $("#see-model").onclick = () => {
+          showView("fetus", true);
+          ftSetMonth(Math.min(9, Math.ceil(w.week / 4.33)));
+        };
+        $$("[data-log-day]", el).forEach(button => button.onclick = () => {
+          logDate = button.dataset.logDay;
+          showView("log", true);
+        });
+        function updateToday(field, value) {
           if (today !== todayIso()) { renderHome(); return; }
           try {
             const stored = JSON.parse(localStorage.getItem(LS_KEY) || "null");
-            if (stored && stored._ts > (DB._ts || 0)) DB = Object.assign(DB, stored);
-            if (DB.logs[today]?.mood) { renderHome(); toast("حال امروز قبلاً ثبت شده است."); return; }
-            const next = { ...DB, _ts: Date.now(), logs: { ...DB.logs,
-              [today]: { ...DB.logs[today], mood: Number(button.dataset.quickMood) } } };
+            if (stored && stored._ts > (DB._ts || 0)) {
+              DB = Object.assign(DB, stored);
+              renderHome();
+              toast("اطلاعات تازه شد. دوباره انتخاب کن.");
+              return;
+            }
+            const record = { ...DB.logs[today] };
+            if (field === "water") record.water = Math.max(0, Number(record.water || 0) + value);
+            else record.mood = value;
+            const next = { ...DB, _ts: Date.now(), logs: { ...DB.logs, [today]: record } };
             localStorage.setItem(LS_KEY, JSON.stringify(next));
             DB = next;
           } catch (error) { toast("ذخیره انجام نشد؛ دوباره تلاش کن."); return; }
           scheduleCloudPush();
           renderHome();
-          $("#home-goto-log").focus({preventScroll: true});
-          toast("حال امروزت ثبت شد.");
-        }));
+          if (field === "water") {
+            const total = DB.logs[today].water;
+            const bar = $(".water-level i", el);
+            if (bar.animate && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+              bar.animate([{width:Math.min(100, (total - value) * 12.5) + "%"}, {width:bar.style.width}], {duration:350});
+            }
+            $('[data-water="' + (total ? value : 1) + '"]', el).focus({preventScroll:true});
+            toast(faNum(total) + " لیوان آب برای امروز ثبت شد.");
+          } else {
+            $("#home-goto-log").focus({preventScroll:true});
+            toast("حال امروزت ثبت شد.");
+          }
+        }
+        $$("[data-quick-mood]", el).forEach(button => button.onclick = () => updateToday("mood", Number(button.dataset.quickMood)));
+        $$("[data-water]", el).forEach(button => button.onclick = () => updateToday("water", Number(button.dataset.water)));
         snackBindBanner(el);
         $("#home-goto-log").addEventListener("click", () => { logDate = todayIso(); showView("log", true); });
         $("#home-goto-cal").addEventListener("click", () => showView("cal", true));
@@ -1207,7 +1320,7 @@
 
 
       /* ================= Auto-update + form draft safety ================= */
-      const APP_VERSION = '2026.12.11.4';
+      const APP_VERSION = '2026.12.12.1';
       const DRAFT_KEY = 'zahra-planner-draft-v1';
       document.addEventListener('input', (e) => {
         const t = e.target;
@@ -1472,7 +1585,7 @@
           psychologyCard() +
           bookHTML() +
           nauseaHTML() +
-          '<div class="card" id="install-card-guide">' + installCardHTML() + '</div>' +
+          '<div class="card install-area" id="install-card-guide"><h2>نصب روی گوشی</h2>' + installCardHTML() + '</div>' +
 
           '<div class="warn-card"><h2>علائم هشدار — بی‌درنگ با پزشک یا اورژانس تماس بگیر</h2><ul class="tight">' +
           WARNING_SIGNS.map((s) => "<li>" + esc(s) + "</li>").join("") + '</ul>' +
@@ -2422,7 +2535,10 @@
         document.addEventListener("pointerdown", snackUnlockAudio, { once: true });
         setInterval(snackCheck, 30000);
         setTimeout(snackCheck, 5000);
-        $$(".tabbar [data-tab]").forEach((b) => b.addEventListener("click", () => showView(b.dataset.tab, true)));
+        $$(".tabbar [data-tab]").forEach((b) => b.addEventListener("click", () => {
+          if (b.dataset.tab === "log") logDate = todayIso();
+          showView(b.dataset.tab, true);
+        }));
         const more = $("#nav-more");
         const nav = $(".tabbar");
         more.addEventListener("click", () => {

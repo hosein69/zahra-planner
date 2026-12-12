@@ -1,48 +1,48 @@
-/* Zahra planner service worker: app-shell caching.
-   App HTML, styles, manifest, and version metadata are always network-first so auto-update keeps
-   working; everything else is cache-first (audio, icons) and cached on demand. */
+/* The planner shell is ready offline as soon as the worker finishes installing. */
 const CACHE = "zahra-planner-v1";
-const NETWORK_FIRST = ["index.html", "version.txt", "manifest.json", "planner.css"];
+const scope = self.registration.scope;
+const startPage = new URL("index.html", scope).href;
+const shell = [
+  "index.html", "planner.css", "manifest.json", "version.txt",
+  "icon-192.png", "icon-512.png", "fetus-data.js", "three.min.js",
+  "three.module.min.js", "loaders/GLTFLoader.js", "utils/BufferGeometryUtils.js", "zahra-face.jpg"
+];
 
-self.addEventListener("install", (e) => { self.skipWaiting(); });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+self.addEventListener("install", event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(shell.map(path => new Request(new URL(path, scope), { cache: "reload" })));
+    await self.skipWaiting();
+  })());
 });
 
-self.addEventListener("fetch", (e) => {
-  const url = new URL(e.request.url);
-  if (url.origin !== self.location.origin) return;
-  const name = url.pathname.split("/").pop();
-  if (e.request.method !== "GET") return;
-  if (NETWORK_FIRST.includes(name) || name === "") {
-    e.respondWith(
-      fetch(e.request, { cache: "no-store" })
-        .then((res) => {
-          if (res.ok) {
-            const copy = res.clone();
-            caches.open(CACHE).then((c) => c.put(e.request, copy));
-          }
-          return res;
-        })
-        .catch(() => caches.match(e.request))
-    );
-    return;
-  }
-  e.respondWith(
-    caches.match(e.request).then((hit) => {
+self.addEventListener("activate", event => event.waitUntil(self.clients.claim()));
+
+self.addEventListener("fetch", event => {
+  const request = event.request;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || !url.href.startsWith(scope) || request.headers.has("range")) return;
+  const path = url.pathname.slice(new URL(scope).pathname.length);
+  const entry = path === "" || path === "index.html";
+  const fresh = entry || ["planner.css", "version.txt", "manifest.json"].includes(path);
+  const key = entry ? startPage : fresh ? new URL(path, scope).href : request;
+  event.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    if (!fresh) {
+      const hit = await cache.match(key);
       if (hit) return hit;
-      return fetch(e.request).then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put(e.request, copy));
-        }
-        return res;
-      });
-    })
-  );
+    }
+    try {
+      const response = await fetch(request, fresh ? { cache: "no-store" } : {});
+      if (response.ok && response.status === 200) {
+        try { await cache.put(key, response.clone()); } catch (_) { /* Storage may be full. */ }
+      }
+      if (response.status >= 500) return await cache.match(key) || response;
+      return response;
+    } catch (error) {
+      const hit = await cache.match(key, {ignoreSearch: !fresh});
+      if (hit) return hit;
+      throw error;
+    }
+  })());
 });
